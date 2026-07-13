@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Confirm Your SpeakFlow Account</title>
+  </head>
+  <body style="font-family: Arial, sans-serif; padding: 20px">
+    <h2>Confirm Your SpeakFlow Account</h2>
+    <p>
+      Please enter the following 6-digit verification code to confirm your account and sign in to
+      SpeakFlow:
+    </p>
+    <div
+      style="
+        font-size: 32px;
+        font-weight: bold;
+        letter-spacing: 6px;
+        margin: 20px 0;
+        color: #1e40af;
+      "
+    >
+      {{ .Token }}
+    </div>
+    <p style="color: #6b7280; font-size: 14px">
+      This code will expire shortly and can only be used once.
+    </p>
+    <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0" />
+    <p style="font-size: 14px">
+      Or follow this link: <a href="{{ .ConfirmationURL }}">Confirm account automatically</a>
+    </p>
+  </body>
+</html>

@@ -4,9 +4,9 @@ SpeakFlow is an Android-first mobile application designed to help genuine Englis
 
 ---
 
-## Current Status: Phase 2 (Database & RLS Security Foundation)
+## Current Status: Phase 3 (Authentication Foundation & Email OTP Screens)
 
-This repository currently contains the **Phase 1 Project Foundation** and the **Phase 2 Database & RLS Security Foundation**. The mobile structure, routing, TypeScript settings, database migrations, Row Level Security policies, RPC functions, and automated security test suite have been established and verified. Authentication UI, LiveKit voice calls, and matching screens are reserved for upcoming phases.
+This repository currently contains the **Phase 1 Project Foundation**, **Phase 2 Database & RLS Security Foundation**, and **Phase 3 Authentication Foundation**. The mobile structure, routing, database schema, RLS policies, TanStack Query integration, and Email OTP verification flows (`(auth)/sign-in`, `(auth)/verify-otp`, `AuthenticatedStatusScreen`) are verified. Profile onboarding fields, Google Sign-In, LiveKit voice calls, and matching screens are reserved for upcoming phases.
 
 ---
 
@@ -178,6 +178,7 @@ For detailed engineering standards, architectural decisions, and product scope g
 - [Supabase Setup Guide](file:///Users/mahesh/project/docs/SUPABASE_SETUP.md): Local development setup, API keys, CLI workflow, and migration application.
 - [Database Schema Documentation](file:///Users/mahesh/project/docs/DATABASE_SCHEMA.md): Table definitions, ownership relationships, constraints, and status lifecycles.
 - [RLS Security & Threat Model](file:///Users/mahesh/project/docs/RLS_SECURITY.md): Threat model, complete Row Level Security policy summary, and secure profile update RPC.
+- [Authentication Guide](file:///Users/mahesh/project/docs/AUTHENTICATION.md): Architecture of the Email OTP flow, session restoration, route guards, and local Mailpit testing.
 
 ---
 
@@ -190,9 +191,10 @@ For detailed engineering standards, architectural decisions, and product scope g
 
 ## What Is Not Implemented Yet
 
-Because the project has just completed **Phase 2 (Database & RLS Security Foundation)**, the following product features and client flows are explicitly **not implemented yet**:
+Because the project has just completed **Phase 3 (Authentication Foundation & Email OTP Screens)**, the following product features and client flows are explicitly **not implemented yet**:
 
-- Authentication screens, Google Sign-In, and onboarding profile UI (`auth.users` bootstrap and RLS are verified at the DB layer).
+- Google Sign-In native authentication (requires external OAuth/certificate configuration in a dedicated step).
+- Profile onboarding screens (`display_name`, `native_language`, `target_level` entry will be built in Step 4).
 - Realtime online availability tracking and matching client screens.
 - Supabase Edge Functions (`request-match`, `livekit-token`, `livekit-webhook`, `push-notification`, `moderation-action`).
 - LiveKit voice session integration (`@livekit/react-native`) and active call UI.
