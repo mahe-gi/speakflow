@@ -4,9 +4,9 @@ SpeakFlow is an Android-first mobile application designed to help genuine Englis
 
 ---
 
-## Current Status: Foundation Phase (Step 1)
+## Current Status: Phase 2 (Database & RLS Security Foundation)
 
-This repository currently contains the **Phase 1 Project Foundation**. The foundational structure, routing, strict TypeScript compiler settings, linting, formatting check tools, and core system health screens have been established and verified. No backend services, database code, or product features are implemented in this phase.
+This repository currently contains the **Phase 1 Project Foundation** and the **Phase 2 Database & RLS Security Foundation**. The mobile structure, routing, TypeScript settings, database migrations, Row Level Security policies, RPC functions, and automated security test suite have been established and verified. Authentication UI, LiveKit voice calls, and matching screens are reserved for upcoming phases.
 
 ---
 
@@ -22,6 +22,7 @@ This repository currently contains the **Phase 1 Project Foundation**. The found
 - **Framework**: React Native `0.86.0` + Expo SDK `57.0.0`
 - **Language**: TypeScript `^6.0.3` (Strict Mode)
 - **Routing**: Expo Router `~57.0.4` (File-based routing)
+- **Database & Auth**: Supabase (Postgres 15+, Row Level Security, RPC functions)
 - **Package Manager**: pnpm `v11+`
 - **Build & Distribution**: Expo EAS (Cloud compilation workflow)
 - **Code Quality**: ESLint `8.57.0` (`eslint-config-expo`), Prettier `3.9.5`, and `expo-doctor` `1.20.0`
@@ -33,6 +34,7 @@ This repository currently contains the **Phase 1 Project Foundation**. The found
 - **Node.js**: LTS version (v20+ recommended)
 - **pnpm**: Fast, disk space efficient package manager (`corepack enable` or `npm i -g pnpm`)
 - **Git**: Version control system
+- **Docker & Supabase CLI**: Required for running the local PostgreSQL and Supabase development stack (`pnpm exec supabase status`)
 - **Expo Account**: Required for triggering cloud development builds via EAS
 - **Physical Android Device**: Recommended for testing native audio and push notifications
 - _Note: Android Studio is optional when using Expo EAS cloud builds._
@@ -80,11 +82,19 @@ Start specifically targeting Android:
 pnpm android
 ```
 
+Start or stop the local Supabase database and services:
+
+```bash
+pnpm run db:start # Start local Docker containers for PostgREST, Auth, and Postgres
+pnpm run db:stop  # Stop local Docker containers
+pnpm run db:status # Check local service endpoints
+```
+
 ---
 
 ## Verification Commands
 
-Before submitting any pull request or advancing between implementation steps, run the verification suite locally:
+Before submitting any pull request or advancing between implementation steps, run the mobile and database verification suite locally:
 
 ```bash
 pnpm typecheck        # Validate strict TypeScript compilation across all files
@@ -92,6 +102,21 @@ pnpm lint             # Run ESLint validation using the supported Expo ruleset
 pnpm format:check     # Verify code formatting consistency with Prettier
 pnpm exec expo-doctor # Run the 20-point diagnostic check on dependencies and config
 ```
+
+### Database & RLS Security Verification
+
+When modifying database migrations, tables, RLS policies, or RPC functions, the following reproducible database checks are mandatory:
+
+```bash
+pnpm run db:reset        # Reset local database cleanly from scratch and apply all migrations
+pnpm run db:types        # Regenerate exact TypeScript definitions into src/types/database.types.ts
+pnpm run test:db-security # Execute the 17-point automated RLS and recursion regression test suite
+```
+
+> [!IMPORTANT]
+>
+> - **Never hand-edit `src/types/database.types.ts`**: It must be generated exclusively via `pnpm run db:types` (`supabase gen types typescript --local`). Hand-edited changes will be overwritten.
+> - **Mandatory RLS Regression Testing**: After any database migration or schema modification, running `pnpm run test:db-security` is mandatory to guarantee no recursive RLS loops (`42P17`) or privilege escalations have been introduced.
 
 To auto-format modified source code and documentation:
 
@@ -150,6 +175,9 @@ For detailed engineering standards, architectural decisions, and product scope g
 - [Architecture Foundation](file:///Users/mahesh/project/docs/ARCHITECTURE_FOUNDATION.md): Rationale behind React Native, Expo Router, and feature-first structuring.
 - [Project Rules & Engineering Contract](file:///Users/mahesh/project/docs/PROJECT_RULES.md): Binding engineering rules covering security, TypeScript strictness, and quality standards.
 - [Locked MVP Scope](file:///Users/mahesh/project/docs/MVP_SCOPE.md): The official 10-phase implementation roadmap and strict boundaries for what is in and out of scope.
+- [Supabase Setup Guide](file:///Users/mahesh/project/docs/SUPABASE_SETUP.md): Local development setup, API keys, CLI workflow, and migration application.
+- [Database Schema Documentation](file:///Users/mahesh/project/docs/DATABASE_SCHEMA.md): Table definitions, ownership relationships, constraints, and status lifecycles.
+- [RLS Security & Threat Model](file:///Users/mahesh/project/docs/RLS_SECURITY.md): Threat model, complete Row Level Security policy summary, and secure profile update RPC.
 
 ---
 
@@ -162,11 +190,11 @@ For detailed engineering standards, architectural decisions, and product scope g
 
 ## What Is Not Implemented Yet
 
-Because the project is currently in the **Phase 1 Foundation** stage, the following systems and features are explicitly **not implemented yet**:
+Because the project has just completed **Phase 2 (Database & RLS Security Foundation)**, the following product features and client flows are explicitly **not implemented yet**:
 
-- Supabase database connection, authentication (`auth.users`), and public profile tables.
-- Row Level Security (RLS) policies and database migrations.
-- Realtime online availability tracking and matching queries.
-- LiveKit voice session integration (`@livekit/react-native`) and Edge Token minting.
+- Authentication screens, Google Sign-In, and onboarding profile UI (`auth.users` bootstrap and RLS are verified at the DB layer).
+- Realtime online availability tracking and matching client screens.
+- Supabase Edge Functions (`request-match`, `livekit-token`, `livekit-webhook`, `push-notification`, `moderation-action`).
+- LiveKit voice session integration (`@livekit/react-native`) and active call UI.
 - Push notifications registration (`expo-notifications`).
-- Partner feedback submission, blocking, reporting, and moderation workflows.
+- Partner feedback submission UI, blocking UI, and reporting UI.

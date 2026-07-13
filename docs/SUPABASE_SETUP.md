@@ -1,0 +1,149 @@
+# SpeakFlow - Supabase Setup & Development Guide
+
+This guide details the complete workflow for setting up, configuring, and maintaining the Supabase backend foundation for SpeakFlow.
+
+---
+
+## 1. Creating a Supabase Project
+
+1. Navigate to the [Supabase Dashboard](https://supabase.com/dashboard) and sign in.
+2. Click **New Project** and select your organization.
+3. Enter `SpeakFlow` (or your target environment name) as the project name.
+4. Generate a strong database password and store it securely in a password manager (never commit this to Git).
+5. Choose the region closest to your primary user base (e.g., South Asia / Mumbai for Indian English learners).
+6. Click **Create new project** and wait ~2 minutes for provisioning.
+
+---
+
+## 2. Environment Configuration & API Keys
+
+### Finding Your Project Configuration
+
+1. In your Supabase Project Dashboard, go to **Project Settings** $\rightarrow$ **API**.
+2. Locate two key credentials:
+   - **Project URL**: Found under _Project URL_ (`https://<project-ref>.supabase.co`).
+   - **Public Anon Key**: Found under _Project API keys_ marked `anon` / `public`.
+
+### Populating Local `.env`
+
+Copy the template and populate your local credentials:
+
+```bash
+cp .env.example .env
+```
+
+In `.env`, define:
+
+```env
+EXPO_PUBLIC_APP_ENV=development
+EXPO_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=ey...
+```
+
+> [!WARNING]
+> **CRITICAL SECURITY WARNING**: Never expose or commit the `service_role` (`secret`) key in `.env` files, mobile app source code, or `EXPO_PUBLIC_*` variables. The `service_role` key bypasses all Row Level Security (RLS) policies and must only be used inside secure backend server environments or Edge Functions.
+
+---
+
+## 3. Local Development Requirements
+
+To develop against a local Supabase PostgreSQL database without impacting production cloud instances, you need:
+
+- **Node.js**: v20+ & **pnpm**: v11+
+- **Docker**: [Docker Desktop](https://www.docker.com/products/docker-desktop) (or Docker Engine v24+) **running** on your local machine.
+
+_Note: If Docker is not installed or running, local database commands (`supabase start`) will fail. However, the schema, SQL migrations, and client code can still be inspected and validated statically._
+
+---
+
+## 4. Supabase CLI Usage
+
+SpeakFlow uses a project-local `devDependency` installation of the Supabase CLI (`^2.109.1`) via `pnpm exec supabase` or standardized `package.json` scripts (`pnpm run db:*`). **Do not install the CLI globally via `npm i -g supabase`.**
+
+### Starting and Stopping Local Database (Docker Required)
+
+Ensure Docker daemon is running, then execute:
+
+```bash
+pnpm run db:start   # Equivalent to pnpm exec supabase start
+pnpm run db:stop    # Equivalent to pnpm exec supabase stop
+pnpm run db:status  # Equivalent to pnpm exec supabase status
+```
+
+This boots local PostgreSQL, Supabase Studio (`http://127.0.0.1:54323`), Auth, and Realtime containers.
+
+> [!IMPORTANT]
+> **Physical Device Networking**: When running the app on a physical Android phone via EAS Development Builds or local bundler, your phone cannot connect to `http://127.0.0.1:54321` (localhost on the phone itself). You must configure `EXPO_PUBLIC_SUPABASE_URL` in `.env` with your Mac's local LAN IP address (e.g., `http://192.168.1.15:54321`) or use a secure tunneling service so the physical Android device can reach the local Docker container. Local API keys returned by `db:status` (`sb_publishable_...`, `sb_secret_...`) are development-only credentials valid exclusively inside this local Docker environment.
+
+### Applying Migrations
+
+When local containers are running, new migrations in `supabase/migrations/` are applied via:
+
+```bash
+pnpm exec supabase db migrate
+```
+
+### Resetting Local Database
+
+> [!CAUTION]
+> **DESTRUCTIVE COMMAND WARNING**: Running `db:reset` completely drops the local database schema, destroys all local data, re-runs all migrations from `supabase/migrations/`, and re-executes `supabase/seed.sql`. Only run this on your local development container!
+
+```bash
+pnpm run db:reset   # Equivalent to pnpm exec supabase db reset
+```
+
+### Running the Database Object Audit Script
+
+To inspect public tables, RLS enabled state, policies, functions, table grants (`anon`, `authenticated`, `service_role`), indexes, triggers, and seed data from the live PostgreSQL container without secrets:
+
+```bash
+docker exec -i supabase_db_project psql -U postgres -d postgres < supabase/tests/audit-database.sql
+```
+
+---
+
+## 5. Generating TypeScript Database Types
+
+When the local database is running (or linked to a staging cloud instance), generate exact compile-time TypeScript definitions directly from the PostgreSQL schema using our standardized package script:
+
+```bash
+pnpm run db:types   # Equivalent to pnpm exec supabase gen types typescript --local > src/types/database.types.ts
+```
+
+> [!WARNING]
+> **Never Hand-Edit Generated Types**: `src/types/database.types.ts` is strictly a build artifact generated by the Supabase CLI. Do not manually edit table definitions or insert custom interfaces into this file, as any manual changes will be wiped out the next time `pnpm run db:types` runs.
+
+If you are generating from a linked remote project instead of local Docker:
+
+```bash
+pnpm exec supabase gen types typescript --linked > src/types/database.types.ts
+```
+
+---
+
+## 6. Automated RLS Security Suite
+
+To verify Row Level Security policies, RPC access controls, lookup table restrictions, and recursion regression checks:
+
+```bash
+pnpm run test:db-security # Executes node supabase/tests/rls-smoke-test.mjs
+```
+
+---
+
+## 6. Linking a Remote Project
+
+To link your local workspace to a remote Supabase cloud project for staging/production deployments:
+
+1. Authenticate with the Supabase CLI:
+   ```bash
+   pnpm exec supabase login
+   ```
+2. Link the repository to your remote project reference ID (found in dashboard URL):
+   ```bash
+   pnpm exec supabase link --project-ref <your-project-ref>
+   ```
+3. Push pending migrations to the linked remote database:
+   ```bash
+   pnpm exec supabase db push
+   ```

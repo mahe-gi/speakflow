@@ -8,3 +8,4 @@ package-lock.json
 yarn.lock
 .gemini
 .claude
+supabase/.temp
