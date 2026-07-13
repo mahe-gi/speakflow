@@ -1,0 +1,10 @@
+node_modules
+.expo
+dist
+web-build
+coverage
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+.gemini
+.claude
