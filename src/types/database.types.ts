@@ -836,6 +836,8 @@ export type Database = {
           id: string
           message: string
           read_at: string
+          source_id: string
+          source_type: string
           title: string
           type: string
         }[]

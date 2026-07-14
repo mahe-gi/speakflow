@@ -62,7 +62,7 @@ BEGIN
   END IF;
 
   -- Resolve partner
-  SELECT p.id, p.display_name, p.avatar_url, p.english_level INTO v_partner
+  SELECT p.display_name, p.avatar_url, p.english_level INTO v_partner
   FROM public.profiles p
   JOIN public.session_participants sp ON p.id = sp.user_id
   WHERE sp.session_id = p_session_id AND sp.user_id <> v_uid

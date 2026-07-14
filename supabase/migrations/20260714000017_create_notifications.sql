@@ -578,6 +578,8 @@ RETURNS TABLE (
   type TEXT,
   title TEXT,
   message TEXT,
+  source_type TEXT,
+  source_id UUID,
   data JSONB,
   read_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ
@@ -598,7 +600,16 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  SELECT n.id, n.type, n.title, n.message, n.data, n.read_at, n.created_at
+  SELECT 
+    n.id,
+    n.type,
+    n.title,
+    n.message,
+    n.source_type,
+    n.source_id,
+    n.data,
+    n.read_at,
+    n.created_at
   FROM public.notifications n
   WHERE n.user_id = v_uid
     AND (p_before IS NULL OR n.created_at < p_before)
