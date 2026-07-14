@@ -233,13 +233,22 @@ export function AuthenticatedStatusScreen() {
 
         <View style={styles.actions}>
           {profile?.onboarding_completed ? (
-            <Button
-              label="Edit Profile / Onboarding"
-              variant="secondary"
-              onPress={() => router.push('/(onboarding)/profile')}
-              style={{ marginBottom: 12 }}
-              testID="edit-profile-button"
-            />
+            <>
+              <Button
+                label="Practice Partners"
+                variant="secondary"
+                onPress={() => router.push('/(app)/partners')}
+                style={{ marginBottom: 12 }}
+                testID="practice-partners-button"
+              />
+              <Button
+                label="Edit Profile / Onboarding"
+                variant="secondary"
+                onPress={() => router.push('/(onboarding)/profile')}
+                style={{ marginBottom: 12 }}
+                testID="edit-profile-button"
+              />
+            </>
           ) : null}
           <Button
             label="Sign Out"

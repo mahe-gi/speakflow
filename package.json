@@ -65,7 +65,8 @@
     "test:matching": "node supabase/tests/matching-smoke-test.mjs",
     "test:livekit-token": "node supabase/tests/livekit-token-smoke-test.mjs",
     "test:livekit-webhook": "node supabase/tests/livekit-webhook-smoke-test.mjs",
-    "test:feedback": "node supabase/tests/feedback-smoke-test.mjs"
+    "test:feedback": "node supabase/tests/feedback-smoke-test.mjs",
+    "test:partners": "node supabase/tests/practice-partners-smoke-test.mjs"
   },
   "private": true
 }

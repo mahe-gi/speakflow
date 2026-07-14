@@ -390,25 +390,40 @@ async function runTests() {
     );
 
     // 12. Block ownership and blocker privacy
-    const { error: blockInsertErr } = await clientA.from('blocks').insert({
+    const { error: blockDirectInsertErr } = await clientA.from('blocks').insert({
       blocker_id: userA.id,
       blocked_id: userB.id,
     });
+
+    const { error: blockRpcErr } = await clientA.rpc('block_user', {
+      p_user_id: userB.id,
+    });
+
     const { data: blockReadB } = await clientB
       .from('blocks')
       .select('*')
       .eq('blocker_id', userA.id)
       .eq('blocked_id', userB.id);
-    const { error: blockDelErr } = await clientA
+
+    const { error: blockDirectDelErr, data: delData } = await clientA
       .from('blocks')
       .delete()
       .eq('blocker_id', userA.id)
-      .eq('blocked_id', userB.id);
+      .eq('blocked_id', userB.id)
+      .select();
+
+    const { error: unblockRpcErr } = await clientA.rpc('unblock_user', {
+      p_user_id: userB.id,
+    });
 
     assert(
-      !blockInsertErr && blockReadB?.length === 0 && !blockDelErr,
+      isDenied(blockDirectInsertErr, null) &&
+        !blockRpcErr &&
+        blockReadB?.length === 0 &&
+        isDenied(blockDirectDelErr, delData) &&
+        !unblockRpcErr,
       12,
-      'Block policies restrict ownership to blocker and maintain total blocker privacy against blocked targets',
+      'Block policies deny direct mutations, require RPCs, and maintain total blocker privacy against blocked targets',
     );
 
     // 13. Report author enforcement and reported-user privacy

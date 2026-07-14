@@ -227,6 +227,16 @@ BEGIN
     RAISE EXCEPTION 'no_compatible_users' USING ERRCODE = 'P0001';
   END IF;
 
+  -- Double-check for concurrent inserts to prevent MVCC snapshot race condition
+  IF EXISTS (
+    SELECT 1 FROM public.match_requests r
+    WHERE (r.requester_id = v_candidate.id OR r.target_id = v_candidate.id)
+      AND r.status = 'pending'
+      AND r.expires_at > NOW()
+  ) THEN
+    RAISE EXCEPTION 'no_compatible_users' USING ERRCODE = 'P0001';
+  END IF;
+
   -- Insert pending match request
   INSERT INTO public.match_requests (
     requester_id,

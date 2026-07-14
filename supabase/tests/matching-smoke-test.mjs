@@ -31,7 +31,10 @@ function pass(checkNum, desc) {
 function fail(checkNum, desc, error) {
   failCount++;
   console.error(`[FAIL] [Check ${checkNum}] ${desc}`);
-  if (error) console.error(`       Error details: ${error.message || error}`);
+  if (error)
+    console.error(
+      `       Error details: ${typeof error === 'object' ? JSON.stringify(error, null, 2) : error}`,
+    );
 }
 
 async function createDisposableUser(
@@ -351,7 +354,8 @@ async function runMatchingSmokeTests() {
     }
 
     // [Check 7] Block in either direction excludes candidate
-    await adminClient.from('blocks').insert({ blocker_id: userA.userId, blocked_id: userB.userId });
+    const { error: blockErr } = await userA.client.rpc('block_user', { p_user_id: userB.userId });
+    if (blockErr) throw blockErr;
     await adminClient
       .from('profiles')
       .update({ availability_status: 'available' })

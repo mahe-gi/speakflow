@@ -732,6 +732,7 @@ export type Database = {
         Args: { p_session_id: string };
         Returns: string;
       };
+      block_user: { Args: { p_user_id: string }; Returns: undefined };
       check_realtime_publication: {
         Args: { p_table: string };
         Returns: boolean;
@@ -747,6 +748,16 @@ export type Database = {
           p_native_language: string;
         };
         Returns: undefined;
+      };
+      get_my_practice_partners: {
+        Args: never;
+        Returns: Database['public']['CompositeTypes']['practice_partner_result'][];
+        SetofOptions: {
+          from: '*';
+          to: 'practice_partner_result';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       get_my_session_summary: {
         Args: { p_session_id: string };
@@ -773,7 +784,30 @@ export type Database = {
         };
         Returns: Json;
       };
+      remove_my_practice_partner: {
+        Args: { p_relationship_id: string };
+        Returns: undefined;
+      };
       request_my_match: { Args: never; Returns: Json };
+      request_practice_partner_match: {
+        Args: { p_relationship_id: string };
+        Returns: {
+          created_at: string;
+          expires_at: string;
+          id: string;
+          requester_id: string;
+          responded_at: string | null;
+          status: string;
+          target_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'match_requests';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       respond_to_match: {
         Args: { p_action: string; p_match_request_id: string };
         Returns: Json;
@@ -790,6 +824,7 @@ export type Database = {
         };
         Returns: string;
       };
+      unblock_user: { Args: { p_user_id: string }; Returns: undefined };
       update_my_profile: {
         Args: {
           p_availability_status?: string;
@@ -807,6 +842,15 @@ export type Database = {
       [_ in never]: never;
     };
     CompositeTypes: {
+      practice_partner_result: {
+        relationship_id: string | null;
+        partner_user_id: string | null;
+        partner_display_name: string | null;
+        partner_avatar_url: string | null;
+        partner_english_level: string | null;
+        relationship_created_at: string | null;
+        last_practice_session_at: string | null;
+      };
       session_summary_result: {
         session_id: string | null;
         session_status: string | null;
