@@ -56,7 +56,8 @@
     "test:db-security": "node supabase/tests/rls-smoke-test.mjs",
     "test:auth": "node supabase/tests/auth-smoke-test.mjs",
     "test:onboarding": "node supabase/tests/onboarding-smoke-test.mjs",
-    "test:storage": "node supabase/tests/avatar-storage-smoke-test.mjs"
+    "test:storage": "node supabase/tests/avatar-storage-smoke-test.mjs",
+    "test:matching": "node supabase/tests/matching-smoke-test.mjs"
   },
   "private": true
 }

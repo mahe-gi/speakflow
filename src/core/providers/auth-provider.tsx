@@ -84,13 +84,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const signOut = useCallback(async () => {
     try {
+      if (session?.user?.id) {
+        try {
+          await supabase.rpc('set_my_availability', { p_status: 'unavailable' });
+        } catch {
+          // Best-effort availability update must not prevent sign-out
+        }
+      }
       await authService.signOut();
     } finally {
       setSession(null);
       setStatus('unauthenticated');
       queryClient.removeQueries({ queryKey: ['profile'] });
+      queryClient.removeQueries({ queryKey: ['availability'] });
     }
-  }, [queryClient]);
+  }, [session?.user?.id, queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

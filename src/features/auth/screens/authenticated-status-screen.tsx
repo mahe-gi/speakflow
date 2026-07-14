@@ -10,6 +10,17 @@ import { env } from '@/config/env';
 import { authService } from '../services/auth.service';
 import { onboardingService } from '@/features/onboarding/services/onboarding.service';
 import { useAuth } from '../hooks/use-auth';
+import {
+  useAvailability,
+  useFindPartner,
+  useIncomingRequests,
+  useRespondToRequest,
+  AvailabilityToggle,
+  FindPartnerButton,
+  SearchingModal,
+  IncomingRequestModal,
+  WaitingScreen,
+} from '@/features/matching';
 
 export function AuthenticatedStatusScreen() {
   const router = useRouter();
@@ -44,6 +55,34 @@ export function AuthenticatedStatusScreen() {
 
   const [isSigningOut, setIsSigningOut] = React.useState(false);
 
+  // Step 5 matching hooks
+  const {
+    availabilityStatus,
+    isLoading: isAvailabilityLoading,
+    isUpdating: isAvailabilityUpdating,
+    toggleAvailability,
+  } = useAvailability();
+
+  const {
+    outgoingState,
+    isSearching,
+    isCancelling: isCancellingSearch,
+    searchError,
+    secondsRemaining: searchSecondsRemaining,
+    findPartner,
+    cancelSearch,
+    clearSearchError,
+  } = useFindPartner();
+
+  const {
+    incomingState,
+    secondsRemaining: incomingSecondsRemaining,
+    dismissIncoming,
+  } = useIncomingRequests();
+
+  const { waitingSession, isResponding, acceptRequest, declineRequest, leaveWaitingSession } =
+    useRespondToRequest();
+
   const handleSignOut = async () => {
     try {
       setIsSigningOut(true);
@@ -55,6 +94,17 @@ export function AuthenticatedStatusScreen() {
 
   if (!user) {
     return <LoadingIndicator fullScreen message="Checking session..." />;
+  }
+
+  // If user has entered a waiting session (mutual acceptance), display waiting screen
+  if (waitingSession?.session && waitingSession?.partner) {
+    return (
+      <WaitingScreen
+        session={waitingSession.session}
+        partner={waitingSession.partner}
+        onLeave={leaveWaitingSession}
+      />
+    );
   }
 
   const emailDisplay = user.email || 'No email provided';
@@ -81,6 +131,31 @@ export function AuthenticatedStatusScreen() {
           </Text>
           <Text style={styles.subtitle}>{emailDisplay}</Text>
         </View>
+
+        {/* Step 5 Matching Actions */}
+        {profile?.onboarding_completed && (
+          <View style={styles.matchingSection}>
+            <AvailabilityToggle
+              status={availabilityStatus}
+              isLoading={isAvailabilityLoading}
+              isUpdating={isAvailabilityUpdating}
+              onToggle={toggleAvailability}
+              disabled={
+                isSearching ||
+                Boolean(outgoingState?.matchRequest) ||
+                Boolean(incomingState?.matchRequest) ||
+                Boolean(waitingSession?.session)
+              }
+            />
+
+            <FindPartnerButton
+              status={availabilityStatus}
+              isSearching={isSearching}
+              onPress={findPartner}
+              onboardingCompleted={profile.onboarding_completed}
+            />
+          </View>
+        )}
 
         <View style={styles.statusCard}>
           <View style={styles.statusRow}>
@@ -144,7 +219,7 @@ export function AuthenticatedStatusScreen() {
         <View style={styles.infoBanner}>
           <Text style={styles.infoText}>
             {profile?.onboarding_completed
-              ? 'Onboarding completed (Step 4). Partner matching, availability toggling, and LiveKit voice practice sessions will be implemented in Step 5+.'
+              ? 'Onboarding completed (Step 4) & Partner Matching (Step 5) active. LiveKit voice practice sessions will be implemented next in Step 6.'
               : 'Complete your profile onboarding (Step 4) to start finding speaking partners.'}
           </Text>
         </View>
@@ -175,6 +250,40 @@ export function AuthenticatedStatusScreen() {
             style={styles.signOutButton}
           />
         </View>
+
+        {/* Searching Modal */}
+        <SearchingModal
+          visible={Boolean(
+            outgoingState?.matchRequest.id && outgoingState.matchRequest.status === 'pending',
+          )}
+          secondsRemaining={searchSecondsRemaining}
+          targetUser={outgoingState?.targetUser || null}
+          onCancel={cancelSearch}
+          isCancelling={isCancellingSearch}
+          error={searchError}
+          onClearError={clearSearchError}
+        />
+
+        {/* Incoming Request Modal */}
+        <IncomingRequestModal
+          visible={Boolean(
+            incomingState?.matchRequest.id && incomingState.matchRequest.status === 'pending',
+          )}
+          requesterUser={incomingState?.requesterUser || null}
+          secondsRemaining={incomingSecondsRemaining}
+          onAccept={() => {
+            if (incomingState?.matchRequest.id) {
+              acceptRequest(incomingState.matchRequest.id).catch(() => {});
+            }
+          }}
+          onDecline={() => {
+            if (incomingState?.matchRequest.id) {
+              declineRequest(incomingState.matchRequest.id).catch(() => {});
+            }
+            dismissIncoming();
+          }}
+          isResponding={isResponding}
+        />
       </View>
     </Screen>
   );
@@ -186,6 +295,9 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.lg,
   },
   header: {
+    marginBottom: theme.spacing.lg,
+  },
+  matchingSection: {
     marginBottom: theme.spacing.lg,
   },
   title: {

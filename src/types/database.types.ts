@@ -567,7 +567,7 @@ export type Database = {
           {
             foreignKeyName: 'sessions_match_request_id_fkey';
             columns: ['match_request_id'];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: 'match_requests';
             referencedColumns: ['id'];
           },
@@ -644,6 +644,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      check_realtime_publication: {
+        Args: { p_table: string };
+        Returns: boolean;
+      };
       complete_my_onboarding: {
         Args: {
           p_avatar_url?: string;
@@ -660,6 +664,12 @@ export type Database = {
         Args: { p_session_id: string };
         Returns: boolean;
       };
+      request_my_match: { Args: never; Returns: Json };
+      respond_to_match: {
+        Args: { p_action: string; p_match_request_id: string };
+        Returns: Json;
+      };
+      set_my_availability: { Args: { p_status: string }; Returns: string };
       update_my_profile: {
         Args: {
           p_availability_status?: string;
