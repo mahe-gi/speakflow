@@ -2,10 +2,13 @@ import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useQuery } from '@tanstack/react-query';
+import { registerGlobals } from '@livekit/react-native';
 import { AppProviders } from '@/core/providers';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { authService } from '@/features/auth/services/auth.service';
 import type { ProfileRow } from '@/features/auth/types/auth.types';
+
+registerGlobals();
 
 function RootNavigationGuard() {
   const { status, user } = useAuth();

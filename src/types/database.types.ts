@@ -109,6 +109,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      livekit_webhook_events: {
+        Row: {
+          created_at: string;
+          event_type: string;
+          id: string;
+          occurred_at: string;
+          participant_identity: string | null;
+          payload: Json | null;
+          processed_at: string | null;
+          processing_error: string | null;
+          provider_event_id: string;
+          room_name: string;
+        };
+        Insert: {
+          created_at?: string;
+          event_type: string;
+          id?: string;
+          occurred_at: string;
+          participant_identity?: string | null;
+          payload?: Json | null;
+          processed_at?: string | null;
+          processing_error?: string | null;
+          provider_event_id: string;
+          room_name: string;
+        };
+        Update: {
+          created_at?: string;
+          event_type?: string;
+          id?: string;
+          occurred_at?: string;
+          participant_identity?: string | null;
+          payload?: Json | null;
+          processed_at?: string | null;
+          processing_error?: string | null;
+          provider_event_id?: string;
+          room_name?: string;
+        };
+        Relationships: [];
+      };
       match_requests: {
         Row: {
           created_at: string;
@@ -414,6 +453,48 @@ export type Database = {
           },
         ];
       };
+      session_connection_intervals: {
+        Row: {
+          created_at: string;
+          id: string;
+          joined_at: string;
+          left_at: string | null;
+          session_id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          joined_at?: string;
+          left_at?: string | null;
+          session_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          joined_at?: string;
+          left_at?: string | null;
+          session_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'session_connection_intervals_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'session_connection_intervals_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       session_feedback: {
         Row: {
           author_id: string;
@@ -532,6 +613,7 @@ export type Database = {
       sessions: {
         Row: {
           activated_at: string | null;
+          actual_duration_seconds: number;
           created_at: string;
           ended_at: string | null;
           id: string;
@@ -543,6 +625,7 @@ export type Database = {
         };
         Insert: {
           activated_at?: string | null;
+          actual_duration_seconds?: number;
           created_at?: string;
           ended_at?: string | null;
           id?: string;
@@ -554,6 +637,7 @@ export type Database = {
         };
         Update: {
           activated_at?: string | null;
+          actual_duration_seconds?: number;
           created_at?: string;
           ended_at?: string | null;
           id?: string;
@@ -644,6 +728,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      assign_livekit_room_name: {
+        Args: { p_session_id: string };
+        Returns: string;
+      };
       check_realtime_publication: {
         Args: { p_table: string };
         Returns: boolean;
@@ -663,6 +751,17 @@ export type Database = {
       is_session_participant: {
         Args: { p_session_id: string };
         Returns: boolean;
+      };
+      process_livekit_webhook_event: {
+        Args: {
+          p_event_id: string;
+          p_event_type: string;
+          p_occurred_at?: string;
+          p_participant_identity?: string;
+          p_payload?: Json;
+          p_room_name: string;
+        };
+        Returns: Json;
       };
       request_my_match: { Args: never; Returns: Json };
       respond_to_match: {

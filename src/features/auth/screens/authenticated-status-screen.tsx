@@ -19,8 +19,8 @@ import {
   FindPartnerButton,
   SearchingModal,
   IncomingRequestModal,
-  WaitingScreen,
 } from '@/features/matching';
+import { VoiceCallScreen } from '@/features/voice';
 
 export function AuthenticatedStatusScreen() {
   const router = useRouter();
@@ -96,13 +96,13 @@ export function AuthenticatedStatusScreen() {
     return <LoadingIndicator fullScreen message="Checking session..." />;
   }
 
-  // If user has entered a waiting session (mutual acceptance), display waiting screen
+  // If user has entered a waiting/active session (mutual acceptance), display voice call screen
   if (waitingSession?.session && waitingSession?.partner) {
     return (
-      <WaitingScreen
-        session={waitingSession.session}
+      <VoiceCallScreen
+        sessionId={waitingSession.session.id}
         partner={waitingSession.partner}
-        onLeave={leaveWaitingSession}
+        onLeaveSession={leaveWaitingSession}
       />
     );
   }

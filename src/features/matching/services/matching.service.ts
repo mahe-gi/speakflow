@@ -175,7 +175,7 @@ export const matchingService = {
       .from('sessions')
       .select('*')
       .eq('id', myParticipant.session_id)
-      .eq('status', 'waiting')
+      .in('status', ['waiting', 'active'])
       .maybeSingle();
 
     if (sessError || !sessionData) {
