@@ -1,5 +1,3 @@
-import { Database } from '@/types/database.types';
-
 export type ReportReason =
   | 'harassment'
   | 'inappropriate_language'

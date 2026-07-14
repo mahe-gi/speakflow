@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ReportReason } from '../types/safety.types';
 
 export const reportSchema = z
   .object({

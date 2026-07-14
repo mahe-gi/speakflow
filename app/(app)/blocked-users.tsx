@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
 import { useBlockedUsers } from '@/features/safety';
 import { BlockedUserCard } from '@/features/safety';
+import { Stack } from 'expo-router';
 import { InlineMessage } from '@/ui/inline-message';
+import { mapError } from '@/utils/error-mapper';
 
 export default function BlockedUsersScreen() {
   const { data: blockedUsers, isLoading, error } = useBlockedUsers();
@@ -24,7 +25,7 @@ export default function BlockedUsersScreen() {
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <InlineMessage type="error" message={error.message || 'Failed to load blocked users'} />
+          <InlineMessage type="error" message={mapError(error).message} />
         </View>
       ) : blockedUsers?.length === 0 ? (
         <View style={styles.center}>

@@ -7,14 +7,14 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  ActivityIndicator,
 } from 'react-native';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/ui/button';
 import { InlineMessage } from '@/ui/inline-message';
 import { reportSchema, ReportFormData } from '../schemas/report.schema';
 import { useSubmitReport } from '../hooks/use-submit-report';
+import { mapError } from '@/utils/error-mapper';
 
 interface ReportUserDialogProps {
   visible: boolean;
@@ -52,7 +52,6 @@ export function ReportUserDialog({
     handleSubmit,
     formState: { errors },
     reset,
-    watch,
   } = useForm<ReportFormData>({
     resolver: zodResolver(reportSchema),
     defaultValues: {
@@ -60,7 +59,10 @@ export function ReportUserDialog({
     },
   });
 
-  const selectedReason = watch('reason');
+  const selectedReason = useWatch({
+    control,
+    name: 'reason',
+  });
 
   const onSubmit = async (data: ReportFormData) => {
     setSubmitError(null);
@@ -73,7 +75,7 @@ export function ReportUserDialog({
       });
       setSuccess(true);
     } catch (err: any) {
-      setSubmitError(err.message || 'Failed to submit report.');
+      setSubmitError(mapError(err).message);
     }
   };
 

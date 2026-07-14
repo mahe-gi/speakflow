@@ -7,7 +7,12 @@ export function NotificationBell() {
   const router = useRouter();
 
   return (
-    <TouchableOpacity style={styles.container} onPress={() => router.push('/(app)/notifications')}>
+    <TouchableOpacity
+      style={styles.container}
+      onPress={() => router.push('/(app)/notifications')}
+      accessibilityRole="button"
+      accessibilityLabel={`Notifications, ${count} unread`}
+    >
       <Text style={styles.icon}>🔔</Text>
       {count > 0 && (
         <View style={styles.badge}>
@@ -21,6 +26,10 @@ export function NotificationBell() {
 const styles = StyleSheet.create({
   container: {
     padding: 8,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     position: 'relative',
   },
   icon: {

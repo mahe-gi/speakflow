@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthContext } from '@/core/providers/auth-provider';
 import { getSupabaseClient } from '@/services/supabase/client';
 import { matchingService, type WaitingSessionState } from '../services/matching.service';
+import { mapError } from '@/utils/error-mapper';
 import type { RespondMatchResult } from '../types/matching.types';
 
 export function useRespondToRequest() {
@@ -77,7 +78,7 @@ export function useRespondToRequest() {
       }
     },
     onError: (err) => {
-      setResponseError(err.message || 'Failed to respond to match request');
+      setResponseError(mapError(err).message);
     },
   });
 

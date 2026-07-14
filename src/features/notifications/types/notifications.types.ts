@@ -1,5 +1,3 @@
-import { Database } from '@/types/database.types';
-
 export type NotificationType =
   | 'match_request_received'
   | 'match_accepted'

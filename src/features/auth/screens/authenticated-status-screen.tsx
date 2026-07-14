@@ -6,9 +6,7 @@ import { Screen } from '@/ui/screen';
 import { Button } from '@/ui/button';
 import { LoadingIndicator } from '@/ui/loading-indicator';
 import { theme } from '@/constants/theme';
-import { env } from '@/config/env';
 import { authService } from '../services/auth.service';
-import { onboardingService } from '@/features/onboarding/services/onboarding.service';
 import { useAuth } from '../hooks/use-auth';
 import {
   useAvailability,
@@ -21,16 +19,13 @@ import {
   IncomingRequestModal,
   WaitingScreen,
 } from '@/features/matching';
+import { NotificationBell } from '@/features/notifications/components/notification-bell';
 
 export function AuthenticatedStatusScreen() {
   const router = useRouter();
   const { user, signOut } = useAuth();
 
-  const {
-    data: profile,
-    isLoading: isProfileLoading,
-    error: profileError,
-  } = useQuery({
+  const { data: profile } = useQuery({
     queryKey: ['profile', user?.id],
     queryFn: async () => {
       if (!user?.id) {
@@ -40,17 +35,6 @@ export function AuthenticatedStatusScreen() {
     },
     enabled: Boolean(user?.id),
     retry: 3,
-  });
-
-  const { data: onboardingData } = useQuery({
-    queryKey: ['onboarding-data', user?.id],
-    queryFn: async () => {
-      if (!user?.id) {
-        return null;
-      }
-      return await onboardingService.getMyExistingOnboardingData(user.id);
-    },
-    enabled: Boolean(user?.id && profile?.onboarding_completed),
   });
 
   const [isSigningOut, setIsSigningOut] = React.useState(false);
@@ -115,28 +99,25 @@ export function AuthenticatedStatusScreen() {
   }
 
   const emailDisplay = user.email || 'No email provided';
-  const bootstrapStatus = profile
-    ? 'Verified & Initialized'
-    : isProfileLoading
-      ? 'Bootstrapping via database trigger...'
-      : profileError
-        ? 'Bootstrap retry pending'
-        : 'Pending';
-
-  const onboardingState = profile?.onboarding_completed
-    ? 'Completed'
-    : 'Incomplete (Pending Step 4 Onboarding)';
 
   return (
     <Screen preset="scroll">
       <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.title}>
-            {profile?.onboarding_completed && profile?.display_name
-              ? `Welcome, ${profile.display_name}`
-              : "You're signed in"}
-          </Text>
-          <Text style={styles.subtitle}>{emailDisplay}</Text>
+        <View
+          style={[
+            styles.header,
+            { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+          ]}
+        >
+          <View>
+            <Text style={styles.title}>
+              {profile?.onboarding_completed && profile?.display_name
+                ? `Welcome, ${profile.display_name}`
+                : "You're signed in"}
+            </Text>
+            <Text style={styles.subtitle}>{emailDisplay}</Text>
+          </View>
+          <NotificationBell />
         </View>
 
         {/* Step 5 Matching Actions */}
@@ -164,77 +145,24 @@ export function AuthenticatedStatusScreen() {
           </View>
         )}
 
-        <View style={styles.statusCard}>
-          <View style={styles.statusRow}>
-            <Text style={styles.statusLabel}>Environment</Text>
-            <View style={styles.envBadge}>
-              <Text style={styles.envText}>{env.APP_ENV}</Text>
+        {profile?.onboarding_completed && (
+          <View style={styles.statusCard}>
+            <View style={styles.statusRow}>
+              <Text style={styles.statusLabel}>Display Name</Text>
+              <Text style={styles.statusValue}>{profile.display_name || 'Not provided'}</Text>
             </View>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.statusRow}>
-            <Text style={styles.statusLabel}>Profile Bootstrap</Text>
-            <Text style={styles.statusValue}>{bootstrapStatus}</Text>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.statusRow}>
-            <Text style={styles.statusLabel}>Onboarding Status</Text>
-            <Text style={[styles.statusValue, styles.highlightValue]}>{onboardingState}</Text>
-          </View>
-
-          {profile?.onboarding_completed ? (
-            <>
-              <View style={styles.divider} />
-              <View style={styles.statusRow}>
-                <Text style={styles.statusLabel}>Display Name</Text>
-                <Text style={styles.statusValue}>{profile.display_name || 'Not provided'}</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.statusRow}>
-                <Text style={styles.statusLabel}>Country & Language</Text>
-                <Text style={styles.statusValue}>
-                  {profile.country_code} ({profile.native_language})
-                </Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.statusRow}>
-                <Text style={styles.statusLabel}>English Level</Text>
-                <Text style={styles.statusValue}>{profile.english_level}</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.statusRow}>
-                <Text style={styles.statusLabel}>Goal Count</Text>
-                <Text style={styles.statusValue}>
-                  {onboardingData?.goalIds?.length || 0} selected
-                </Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.statusRow}>
-                <Text style={styles.statusLabel}>Interest Count</Text>
-                <Text style={styles.statusValue}>
-                  {onboardingData?.interestIds?.length || 0} selected
-                </Text>
-              </View>
-            </>
-          ) : null}
-        </View>
-
-        <View style={styles.infoBanner}>
-          <Text style={styles.infoText}>
-            {profile?.onboarding_completed
-              ? 'Onboarding completed (Step 4) & Partner Matching (Step 5) active. LiveKit voice practice sessions will be implemented next in Step 6.'
-              : 'Complete your profile onboarding (Step 4) to start finding speaking partners.'}
-          </Text>
-        </View>
-
-        {__DEV__ && (
-          <View style={styles.devBox}>
-            <Text style={styles.devHeader}>DEVELOPMENT ONLY DIAGNOSTICS</Text>
-            <Text style={styles.devText}>Auth User UUID: {user.id}</Text>
+            <View style={styles.divider} />
+            <View style={styles.statusRow}>
+              <Text style={styles.statusLabel}>Language</Text>
+              <Text style={styles.statusValue}>
+                {profile.native_language} • {profile.country_code}
+              </Text>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.statusRow}>
+              <Text style={styles.statusLabel}>English Level</Text>
+              <Text style={styles.statusValue}>{profile.english_level}</Text>
+            </View>
           </View>
         )}
 
@@ -368,52 +296,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.border,
     marginVertical: theme.spacing.xs,
   },
-  envBadge: {
-    backgroundColor: theme.colors.border,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
-    borderRadius: theme.radius.full,
-  },
-  envText: {
-    fontSize: theme.typography.size.sm,
-    fontWeight: '700',
-    color: theme.colors.text,
-    textTransform: 'uppercase',
-  },
-  infoBanner: {
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    borderRadius: theme.radius.md,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.xl,
-  },
-  infoText: {
-    fontSize: theme.typography.size.sm,
-    color: '#1D4ED8',
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-  devBox: {
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderStyle: 'dashed',
-    borderRadius: theme.radius.sm,
-    padding: theme.spacing.sm,
-    marginBottom: theme.spacing.xl,
-    backgroundColor: '#F9FAFB',
-  },
-  devHeader: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: theme.colors.textSecondary,
-    marginBottom: 4,
-  },
-  devText: {
-    fontSize: theme.typography.size.sm,
-    fontFamily: 'monospace',
-    color: theme.colors.text,
-  },
+
   actions: {
     marginTop: 'auto',
   },

@@ -5,6 +5,7 @@ import { Button } from '@/ui/button';
 import { useRemovePracticePartner } from '../hooks/use-remove-practice-partner';
 import { useRequestPartnerSession } from '../hooks/use-request-partner-session';
 import { ReportUserDialog, BlockUserDialog } from '@/features/safety';
+import { mapError } from '@/utils/error-mapper';
 import { useState } from 'react';
 
 interface PartnerCardProps {
@@ -42,7 +43,7 @@ export function PartnerCard({ partner }: PartnerCardProps) {
         { relationshipId: partner.relationship_id },
         {
           onError: (err) => {
-            Alert.alert('Cannot Request Session', err.message);
+            Alert.alert('Cannot Request Session', mapError(err).message);
           },
         },
       );

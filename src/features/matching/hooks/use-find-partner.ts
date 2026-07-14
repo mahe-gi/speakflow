@@ -4,6 +4,7 @@ import { useAuthContext } from '@/core/providers/auth-provider';
 import { getSupabaseClient } from '@/services/supabase/client';
 import { matchingService, type OutgoingRequestState } from '../services/matching.service';
 import type { RequestMatchResult } from '../types/matching.types';
+import { mapError } from '@/utils/error-mapper';
 
 export function useFindPartner() {
   const { session } = useAuthContext();
@@ -101,7 +102,7 @@ export function useFindPartner() {
       }
     },
     onError: (err) => {
-      setSearchError(err.message || 'Failed to find practice partner');
+      setSearchError(mapError(err).message);
     },
   });
 

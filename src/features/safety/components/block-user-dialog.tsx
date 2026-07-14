@@ -4,6 +4,7 @@ import { Button } from '@/ui/button';
 import { InlineMessage } from '@/ui/inline-message';
 import { useBlockUser } from '../hooks/use-block-user';
 import { useUnblockUser } from '../hooks/use-unblock-user';
+import { mapError } from '@/utils/error-mapper';
 
 interface BlockUserDialogProps {
   visible: boolean;
@@ -38,7 +39,7 @@ export function BlockUserDialog({
       onActionComplete?.();
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Action failed. Please try again.');
+      setError(mapError(err).message);
     }
   };
 

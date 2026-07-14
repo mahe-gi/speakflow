@@ -31,7 +31,7 @@ export function NotificationsScreen() {
         />
       ),
     });
-  }, [navigation, markAllRead.isPending, markAllRead.mutate, data]);
+  }, [navigation, markAllRead, data]);
 
   const handlePress = useCallback(
     (notification: AppNotification) => {

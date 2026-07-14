@@ -87,6 +87,16 @@ async function runTests() {
       p_reason_details: 'Test suspension',
     });
 
+    // Ensure only this test suite's candidates are available so matching RPC selects strictly within userB, userC, userD
+    await adminClient
+      .from('profiles')
+      .update({ availability_status: 'unavailable' })
+      .not(
+        'id',
+        'in',
+        `(${[userA.id, userB.id, userC.id, userD.id, userE.id, userF.id, suspendedUser.id].join(',')})`,
+      );
+
     // 1. Standard match request creates target notification
     const { data: requestRes, error: requestErr } = await userA.client.rpc('request_my_match');
     assert(
@@ -95,23 +105,44 @@ async function runTests() {
       requestErr,
     );
 
-    // Check if userB (or whoever matched) received a notification
-    // Wait, request_my_match matches someone. We can't guarantee it's B, but one of the available users got it.
-    // So let's check all available users for a match_request_received notification.
-    let matchedUser = null;
+    // Check if matched user received a notification
+    let matchedUser =
+      [userB, userC, userD].find((u) => u.id === requestRes?.matchRequest?.target_id) || null;
     let notifFound = false;
-    for (const u of [userB, userC, userD]) {
-      const { data: nts } = await u.client.rpc('get_my_notifications', { p_limit: 10 });
-      if (
-        nts &&
-        nts.some(
-          (n) =>
-            n.type === 'match_request_received' && n.source_id === requestRes?.matchRequest?.id,
-        )
-      ) {
-        notifFound = true;
-        matchedUser = u;
-        break;
+    if (!matchedUser) {
+      // If target_id wasn't returned or matched another candidate, search candidate users
+      for (const u of [userB, userC, userD]) {
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const { data: nts } = await u.client.rpc('get_my_notifications', { p_limit: 10 });
+          if (
+            nts &&
+            nts.some(
+              (n) =>
+                n.type === 'match_request_received' && n.source_id === requestRes?.matchRequest?.id,
+            )
+          ) {
+            notifFound = true;
+            matchedUser = u;
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+        if (notifFound) break;
+      }
+    } else {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data: nts } = await matchedUser.client.rpc('get_my_notifications', { p_limit: 10 });
+        if (
+          nts &&
+          nts.some(
+            (n) =>
+              n.type === 'match_request_received' && n.source_id === requestRes?.matchRequest?.id,
+          )
+        ) {
+          notifFound = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300));
       }
     }
     assert(notifFound, 'Target user received match_request_received notification');
@@ -124,14 +155,21 @@ async function runTests() {
       });
       assert(!acceptErr, 'Match accepted', acceptErr);
 
-      const { data: aNots } = await userA.client.rpc('get_my_notifications', { p_limit: 10 });
-      assert(
-        aNots &&
+      let acceptNotifFound = false;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data: aNots } = await userA.client.rpc('get_my_notifications', { p_limit: 10 });
+        if (
+          aNots &&
           aNots.some(
             (n) => n.type === 'match_accepted' && n.source_id === requestRes.matchRequest.id,
-          ),
-        'Accept creates requester notification',
-      );
+          )
+        ) {
+          acceptNotifFound = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+      assert(acceptNotifFound, 'Accept creates requester notification');
     } else {
       assert(false, 'Match acceptance skipped due to previous failure');
       assert(false, 'Accept creates requester notification skipped');
@@ -172,11 +210,19 @@ async function runTests() {
     );
     assert(!pReqErr && pReq?.status === 'pending', 'Practice-partner request succeeds', pReqErr);
 
-    const { data: dNots } = await userF.client.rpc('get_my_notifications', { p_limit: 10 });
-    assert(
-      dNots && dNots.some((n) => n.type === 'practice_partner_request' && n.source_id === pReq?.id),
-      'Practice-partner request creates target notification',
-    );
+    let pReqNotifFound = false;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { data: dNots } = await userF.client.rpc('get_my_notifications', { p_limit: 10 });
+      if (
+        dNots &&
+        dNots.some((n) => n.type === 'practice_partner_request' && n.source_id === pReq?.id)
+      ) {
+        pReqNotifFound = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    assert(pReqNotifFound, 'Practice-partner request creates target notification');
 
     // 4. Decline creates requester notification
     if (pReq) {
@@ -184,11 +230,16 @@ async function runTests() {
         p_match_request_id: pReq.id,
         p_action: 'decline',
       });
-      const { data: cNots } = await userE.client.rpc('get_my_notifications', { p_limit: 10 });
-      assert(
-        cNots && cNots.some((n) => n.type === 'match_declined' && n.source_id === pReq.id),
-        'Decline creates requester notification',
-      );
+      let declineNotifFound = false;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data: cNots } = await userE.client.rpc('get_my_notifications', { p_limit: 10 });
+        if (cNots && cNots.some((n) => n.type === 'match_declined' && n.source_id === pReq.id)) {
+          declineNotifFound = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+      assert(declineNotifFound, 'Decline creates requester notification');
     } else {
       assert(false, 'Decline creates requester notification skipped');
     }
@@ -201,6 +252,14 @@ async function runTests() {
       .neq('id', '00000000-0000-0000-0000-000000000000');
     await adminClient
       .from('profiles')
+      .update({ availability_status: 'unavailable' })
+      .not(
+        'id',
+        'in',
+        `(${[userA.id, userB.id, userC.id, userD.id, userE.id, userF.id, suspendedUser.id].join(',')})`,
+      );
+    await adminClient
+      .from('profiles')
       .update({ availability_status: 'available' })
       .eq('id', userB.id);
     const { data: cancelReq, error: cancelErr } = await userB.client.rpc('request_my_match');
@@ -210,19 +269,48 @@ async function runTests() {
         p_action: 'cancel',
       });
       // Find who was targeted
-      let targetForCancel = null;
-      for (const u of [userA, userB, userC, userD, userE, userF, suspendedUser]) {
-        if (u.id === userB.id) continue;
-        const { data: nts } = await u.client.rpc('get_my_notifications', { p_limit: 10 });
-        if (
-          nts &&
-          nts.some((n) => n.type === 'match_cancelled' && n.source_id === cancelReq.matchRequest.id)
-        ) {
-          targetForCancel = u;
-          break;
+      let targetForCancel =
+        [userA, userC, userD, userE, userF].find(
+          (u) => u.id === cancelReq.matchRequest.target_id,
+        ) || null;
+      let cancelNotifFound = false;
+      if (!targetForCancel) {
+        for (const u of [userA, userC, userD, userE, userF, suspendedUser]) {
+          if (u.id === userB.id) continue;
+          for (let attempt = 0; attempt < 5; attempt++) {
+            const { data: nts } = await u.client.rpc('get_my_notifications', { p_limit: 10 });
+            if (
+              nts &&
+              nts.some(
+                (n) => n.type === 'match_cancelled' && n.source_id === cancelReq.matchRequest.id,
+              )
+            ) {
+              cancelNotifFound = true;
+              targetForCancel = u;
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 300));
+          }
+          if (cancelNotifFound) break;
+        }
+      } else {
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const { data: nts } = await targetForCancel.client.rpc('get_my_notifications', {
+            p_limit: 10,
+          });
+          if (
+            nts &&
+            nts.some(
+              (n) => n.type === 'match_cancelled' && n.source_id === cancelReq.matchRequest.id,
+            )
+          ) {
+            cancelNotifFound = true;
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 300));
         }
       }
-      assert(targetForCancel !== null, 'Cancel creates match_cancelled notification');
+      assert(cancelNotifFound, 'Cancel creates match_cancelled notification');
     } else {
       assert(false, 'Cancel creates match_cancelled notification skipped');
     }
