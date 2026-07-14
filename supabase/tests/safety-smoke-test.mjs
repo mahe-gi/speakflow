@@ -271,14 +271,12 @@ async function runTests() {
   runAssert(!err18, 18, 'Block idempotent');
 
   // 19. Blocking removes active partner relationship
-  await adminClient
-    .from('practice_partners')
-    .insert({
-      user_low_id: userA.id < userB.id ? userA.id : userB.id,
-      user_high_id: userA.id > userB.id ? userA.id : userB.id,
-      status: 'active',
-      created_from_session_id: session1,
-    });
+  await adminClient.from('practice_partners').insert({
+    user_low_id: userA.id < userB.id ? userA.id : userB.id,
+    user_high_id: userA.id > userB.id ? userA.id : userB.id,
+    status: 'active',
+    created_from_session_id: session1,
+  });
   await userA.client.rpc('block_user', { p_user_id: userB.id });
   const { data: pCheck } = await adminClient
     .from('practice_partners')

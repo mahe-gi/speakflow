@@ -39,13 +39,16 @@ const unauthClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 let passed = 0;
 let failed = 0;
 
-function assert(condition, testName) {
+function assert(condition, testName, errorDetails) {
   if (condition) {
     passed++;
     console.log(`[PASS] ${testName}`);
   } else {
     failed++;
     console.error(`[FAIL] ${testName}`);
+    if (errorDetails) {
+      console.error(`       Error:`, errorDetails);
+    }
   }
 }
 
@@ -199,6 +202,7 @@ async function runTests() {
       assert(
         !error && data?.session_status === 'completed',
         '1. Completed-session summary available to participant',
+        error || data,
       );
     }
     {

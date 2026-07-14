@@ -4,12 +4,16 @@ import { Link } from 'expo-router';
 import { env } from '@/config/env';
 import { theme } from '@/constants/theme';
 import { APP_CONFIG } from '@/constants/app';
+import { NotificationBell } from '@/features/notifications';
 
 export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+      <View style={styles.header}>
         <Text style={styles.title}>{APP_CONFIG.appName}</Text>
+        <NotificationBell />
+      </View>
+      <View style={styles.content}>
         <Text style={styles.subtitle}>Practice English through real conversations.</Text>
 
         <View style={styles.envBadge}>
@@ -37,11 +41,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: theme.spacing.xl,
   },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.xl,
+    paddingTop: theme.spacing.xl,
+  },
   title: {
     fontSize: theme.typography.size.xl,
     fontWeight: 'bold',
     color: theme.colors.primary,
-    marginBottom: theme.spacing.sm,
   },
   subtitle: {
     fontSize: theme.typography.size.base,

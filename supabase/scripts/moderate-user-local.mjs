@@ -114,6 +114,38 @@ async function main() {
     }
   }
 
+  // Create notification safely using the service role
+  if (
+    action === 'warning' ||
+    action === 'temporary_suspension' ||
+    action === 'permanent_suspension'
+  ) {
+    let notifType = action === 'warning' ? 'moderation_warning' : 'account_restricted';
+    let title = action === 'warning' ? 'Moderation Warning' : 'Account Restricted';
+    let msg =
+      action === 'warning'
+        ? 'Your account has received a warning for violating our community guidelines.'
+        : 'Your account has been restricted for violating our community guidelines.';
+
+    // We can use an RPC call or direct insert since we have service_role
+    const { error: notifErr } = await supabase.from('notifications').insert({
+      user_id: targetUserId,
+      type: notifType,
+      title: title,
+      message: msg,
+      source_type: 'moderation_action',
+      source_id: null,
+      deduplication_key: `${notifType}:moderation_action:${Date.now()}:${targetUserId}`,
+      data: {},
+    });
+
+    if (notifErr) {
+      console.error('Failed to create notification:', notifErr.message);
+    } else {
+      console.log(`Created ${notifType} notification for user.`);
+    }
+  }
+
   console.log('Moderation action applied successfully.');
   process.exit(0);
 }
