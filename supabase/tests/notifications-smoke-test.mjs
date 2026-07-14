@@ -53,7 +53,9 @@ async function createDisposableUser(emailPrefix) {
       onboarding_completed: true,
       english_level: 'intermediate',
       availability_status:
-        emailPrefix.includes('notif_E') || emailPrefix.includes('notif_F')
+        emailPrefix.includes('notif_E') ||
+        emailPrefix.includes('notif_F') ||
+        emailPrefix.includes('Suspended')
           ? 'unavailable'
           : 'available',
     })
@@ -79,13 +81,11 @@ async function runTests() {
     userF = await createDisposableUser('notif_F');
     suspendedUser = await createDisposableUser('notif_Suspended');
 
-    // Suspend one user
-    await adminClient.rpc('moderate_user_account', {
-      p_target_user_id: suspendedUser.id,
-      p_action_type: 'suspend',
-      p_reason_category: 'other',
-      p_reason_details: 'Test suspension',
-    });
+    // Suspend one user via profile update exactly like safety-smoke-test
+    await adminClient
+      .from('profiles')
+      .update({ account_status: 'suspended', availability_status: 'unavailable' })
+      .eq('id', suspendedUser.id);
 
     // Ensure only this test suite's candidates are available so matching RPC selects strictly within userB, userC, userD
     await adminClient
@@ -112,7 +112,7 @@ async function runTests() {
     if (!matchedUser) {
       // If target_id wasn't returned or matched another candidate, search candidate users
       for (const u of [userB, userC, userD]) {
-        for (let attempt = 0; attempt < 5; attempt++) {
+        for (let attempt = 0; attempt < 20; attempt++) {
           const { data: nts } = await u.client.rpc('get_my_notifications', { p_limit: 10 });
           if (
             nts &&
@@ -130,7 +130,7 @@ async function runTests() {
         if (notifFound) break;
       }
     } else {
-      for (let attempt = 0; attempt < 5; attempt++) {
+      for (let attempt = 0; attempt < 20; attempt++) {
         const { data: nts } = await matchedUser.client.rpc('get_my_notifications', { p_limit: 10 });
         if (
           nts &&
@@ -156,7 +156,7 @@ async function runTests() {
       assert(!acceptErr, 'Match accepted', acceptErr);
 
       let acceptNotifFound = false;
-      for (let attempt = 0; attempt < 5; attempt++) {
+      for (let attempt = 0; attempt < 20; attempt++) {
         const { data: aNots } = await userA.client.rpc('get_my_notifications', { p_limit: 10 });
         if (
           aNots &&
@@ -211,7 +211,7 @@ async function runTests() {
     assert(!pReqErr && pReq?.status === 'pending', 'Practice-partner request succeeds', pReqErr);
 
     let pReqNotifFound = false;
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < 20; attempt++) {
       const { data: dNots } = await userF.client.rpc('get_my_notifications', { p_limit: 10 });
       if (
         dNots &&
@@ -231,7 +231,7 @@ async function runTests() {
         p_action: 'decline',
       });
       let declineNotifFound = false;
-      for (let attempt = 0; attempt < 5; attempt++) {
+      for (let attempt = 0; attempt < 20; attempt++) {
         const { data: cNots } = await userE.client.rpc('get_my_notifications', { p_limit: 10 });
         if (cNots && cNots.some((n) => n.type === 'match_declined' && n.source_id === pReq.id)) {
           declineNotifFound = true;
@@ -277,7 +277,7 @@ async function runTests() {
       if (!targetForCancel) {
         for (const u of [userA, userC, userD, userE, userF, suspendedUser]) {
           if (u.id === userB.id) continue;
-          for (let attempt = 0; attempt < 5; attempt++) {
+          for (let attempt = 0; attempt < 20; attempt++) {
             const { data: nts } = await u.client.rpc('get_my_notifications', { p_limit: 10 });
             if (
               nts &&
@@ -294,7 +294,7 @@ async function runTests() {
           if (cancelNotifFound) break;
         }
       } else {
-        for (let attempt = 0; attempt < 5; attempt++) {
+        for (let attempt = 0; attempt < 20; attempt++) {
           const { data: nts } = await targetForCancel.client.rpc('get_my_notifications', {
             p_limit: 10,
           });

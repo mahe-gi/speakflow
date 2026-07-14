@@ -85,27 +85,63 @@ async function runAvatarStorageSmokeTest() {
     const clientB = createAnonClient();
     await clientB.auth.signInWithPassword({ email: emailB, password: passwordB });
 
-    // Check 1: Bucket exists and is public
-    const { data: bucketData, error: bucketErr } = await adminClient.storage.getBucket('avatars');
+    // Check 1: Bucket exists and is public (retries only transient 502/503/504 or connection failures during container warmup)
+    let bucketData = null;
+    let bucketErr = null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const res = await adminClient.storage.getBucket('avatars');
+      bucketData = res.data;
+      bucketErr = res.error;
+      if (!bucketErr && bucketData && bucketData.public === true) break;
+      const isTransient =
+        bucketErr &&
+        (bucketErr.status === 502 ||
+          bucketErr.status === 503 ||
+          bucketErr.status === 504 ||
+          String(bucketErr.message || '').includes('502') ||
+          String(bucketErr.message || '').includes('503') ||
+          String(bucketErr.message || '').includes('504') ||
+          String(bucketErr.message || '').includes('Bad Gateway') ||
+          String(bucketErr.message || '').includes('ECONNREFUSED') ||
+          String(bucketErr.message || '').includes('fetch failed'));
+      if (bucketErr && !isTransient) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
     assert(
       !bucketErr && bucketData && bucketData.public === true,
       1,
       'Bucket exists and is public',
-      bucketErr?.message,
+      bucketErr?.message || 'Bucket not public or missing',
     );
 
-    // Check 2: Upload to own folder succeeds
+    // Check 2: Authenticated user can upload an avatar to their own folder (`{user_id}/avatar.png`)
     const samplePngBuffer = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
       'base64',
     );
     const pathA = `${testUserA.id}/avatar_test.png`;
-    const { error: uploadErrA } = await clientA.storage
-      .from('avatars')
-      .upload(pathA, samplePngBuffer, {
+    let uploadErrA = null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const res = await clientA.storage.from('avatars').upload(pathA, samplePngBuffer, {
         contentType: 'image/png',
         upsert: true,
       });
+      uploadErrA = res.error;
+      if (!uploadErrA) break;
+      const isTransient =
+        uploadErrA &&
+        (uploadErrA.status === 502 ||
+          uploadErrA.status === 503 ||
+          uploadErrA.status === 504 ||
+          String(uploadErrA.message || '').includes('502') ||
+          String(uploadErrA.message || '').includes('503') ||
+          String(uploadErrA.message || '').includes('504') ||
+          String(uploadErrA.message || '').includes('Bad Gateway') ||
+          String(uploadErrA.message || '').includes('ECONNREFUSED') ||
+          String(uploadErrA.message || '').includes('fetch failed'));
+      if (!isTransient) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
     assert(!uploadErrA, 2, 'Upload to own folder succeeds', uploadErrA?.message);
 
     // Check 3: Public URL generation works
