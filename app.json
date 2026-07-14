@@ -11,7 +11,9 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "SpeakFlow needs microphone access to enable real-time English voice practice with your partner."
-      }
+      },
+      "bitcode": false,
+      "bundleIdentifier": "com.speakflow.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -22,7 +24,12 @@
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.INTERNET"
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.CAMERA",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WAKE_LOCK",
+        "android.permission.BLUETOOTH"
       ]
     },
     "web": {
@@ -32,6 +39,12 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": false
+        }
+      ],
       [
         "@livekit/react-native-expo-plugin",
         {
