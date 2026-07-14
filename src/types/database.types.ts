@@ -392,7 +392,7 @@ export type Database = {
       reports: {
         Row: {
           created_at: string;
-          description: string | null;
+          details: string | null;
           id: string;
           reason: string;
           reported_id: string;
@@ -405,7 +405,7 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
-          description?: string | null;
+          details?: string | null;
           id?: string;
           reason: string;
           reported_id: string;
@@ -418,7 +418,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
-          description?: string | null;
+          details?: string | null;
           id?: string;
           reason?: string;
           reported_id?: string;
@@ -749,6 +749,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      get_my_blocked_users: {
+        Args: never;
+        Returns: {
+          avatar_url: string;
+          blocked_at: string;
+          blocked_user_id: string;
+          display_name: string;
+          english_level: string;
+        }[];
+      };
       get_my_practice_partners: {
         Args: never;
         Returns: Database['public']['CompositeTypes']['practice_partner_result'][];
@@ -823,6 +833,15 @@ export type Database = {
           p_was_helpful: boolean;
         };
         Returns: string;
+      };
+      submit_user_report: {
+        Args: {
+          p_details?: string;
+          p_reason?: string;
+          p_reported_user_id: string;
+          p_session_id?: string;
+        };
+        Returns: Json;
       };
       unblock_user: { Args: { p_user_id: string }; Returns: undefined };
       update_my_profile: {

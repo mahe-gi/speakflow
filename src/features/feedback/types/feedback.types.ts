@@ -7,6 +7,7 @@ export interface SessionSummary {
   partnerDisplayName: string | null;
   partnerAvatarUrl: string | null;
   partnerEnglishLevel: string | null;
+  partnerId: string | null;
   currentUserFeedbackSubmitted: boolean;
 }
 

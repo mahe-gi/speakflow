@@ -4,12 +4,16 @@ import { PracticePartner } from '../types/partners.types';
 import { Button } from '@/ui/button';
 import { useRemovePracticePartner } from '../hooks/use-remove-practice-partner';
 import { useRequestPartnerSession } from '../hooks/use-request-partner-session';
+import { ReportUserDialog, BlockUserDialog } from '@/features/safety';
+import { useState } from 'react';
 
 interface PartnerCardProps {
   partner: PracticePartner;
 }
 
 export function PartnerCard({ partner }: PartnerCardProps) {
+  const [reportVisible, setReportVisible] = useState(false);
+  const [blockVisible, setBlockVisible] = useState(false);
   const removeMutation = useRemovePracticePartner();
   const requestMutation = useRequestPartnerSession();
 
@@ -86,7 +90,7 @@ export function PartnerCard({ partner }: PartnerCardProps) {
         </View>
       </View>
 
-      <View style={styles.actions}>
+      <View style={styles.actionsRow2}>
         <Button
           title="Remove"
           variant="outline"
@@ -101,6 +105,34 @@ export function PartnerCard({ partner }: PartnerCardProps) {
           style={[styles.actionButton, styles.primaryButton]}
         />
       </View>
+
+      <View style={styles.actionsRow1}>
+        <Button
+          title="Report"
+          variant="outline"
+          onPress={() => setReportVisible(true)}
+          style={styles.actionButton}
+        />
+        <Button
+          title="Block"
+          variant="secondary"
+          onPress={() => setBlockVisible(true)}
+          style={styles.actionButton}
+        />
+      </View>
+
+      <ReportUserDialog
+        visible={reportVisible}
+        onClose={() => setReportVisible(false)}
+        reportedUserId={partner.partner_user_id!}
+        onReportSubmitted={() => {}}
+      />
+      <BlockUserDialog
+        visible={blockVisible}
+        onClose={() => setBlockVisible(false)}
+        userId={partner.partner_user_id!}
+        userName={partner.partner_display_name || 'User'}
+      />
     </View>
   );
 }
@@ -139,13 +171,19 @@ const styles = StyleSheet.create({
     marginBottom: 2,
     textTransform: 'capitalize',
   },
-  actions: {
+  actionsRow1: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
+    marginTop: 12,
+  },
+  actionsRow2: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: 12,
   },
   actionButton: {
-    minWidth: 100,
+    flex: 1,
   },
   primaryButton: {
     flex: 1,

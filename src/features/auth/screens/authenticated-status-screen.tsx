@@ -107,6 +107,13 @@ export function AuthenticatedStatusScreen() {
     );
   }
 
+  // Redirect if account is suspended
+  if (profile?.account_status === 'suspended') {
+    // using setTimeout to avoid state updates during render
+    setTimeout(() => router.replace('/(app)/account-restricted'), 0);
+    return <LoadingIndicator fullScreen message="Redirecting..." />;
+  }
+
   const emailDisplay = user.email || 'No email provided';
   const bootstrapStatus = profile
     ? 'Verified & Initialized'
@@ -247,6 +254,13 @@ export function AuthenticatedStatusScreen() {
                 onPress={() => router.push('/(onboarding)/profile')}
                 style={{ marginBottom: 12 }}
                 testID="edit-profile-button"
+              />
+              <Button
+                label="Blocked Users"
+                variant="secondary"
+                onPress={() => router.push('/(app)/blocked-users')}
+                style={{ marginBottom: 12 }}
+                testID="blocked-users-button"
               />
             </>
           ) : null}

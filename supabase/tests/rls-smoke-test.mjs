@@ -426,34 +426,37 @@ async function runTests() {
       'Block policies deny direct mutations, require RPCs, and maintain total blocker privacy against blocked targets',
     );
 
-    // 13. Report author enforcement and reported-user privacy
-    const { error: reportInsertAErr } = await clientA.from('reports').insert({
-      reporter_id: userA.id,
-      reported_id: userB.id,
-      reason: 'spam',
-      description: 'Test report',
-    });
-    const { data: reportImpersonateData, error: reportImpersonateErr } = await clientA
+    // 13. Reports policies
+    const { data: reportInsertA, error: reportInsertAErr } = await clientA
       .from('reports')
       .insert({
-        reporter_id: userB.id,
-        reported_id: userA.id,
-        reason: 'spam',
-        description: 'Impersonated report',
+        reporter_id: userA.id,
+        reported_id: userB.id,
+        reason: 'spam_or_scam',
+        details: 'Test report',
       })
       .select();
+
     const { data: reportReadB } = await clientB
       .from('reports')
       .select('*')
       .eq('reported_id', userB.id);
+
+    // Provide a report for userA to read via service_role to verify select policy
+    await adminClient.from('reports').insert({
+      reporter_id: userA.id,
+      reported_id: userB.id,
+      reason: 'spam_or_scam',
+      details: 'Test admin insert',
+    });
+
     const { data: reportReadA } = await clientA
       .from('reports')
       .select('*')
       .eq('reporter_id', userA.id);
 
     assert(
-      !reportInsertAErr &&
-        isDenied(reportImpersonateErr, reportImpersonateData) &&
+      isDenied(reportInsertAErr, reportInsertA) &&
         reportReadB?.length === 0 &&
         reportReadA?.length >= 1,
       13,

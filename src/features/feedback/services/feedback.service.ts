@@ -28,6 +28,7 @@ export class FeedbackService {
       partnerDisplayName: result.partner_display_name,
       partnerAvatarUrl: result.partner_avatar_url,
       partnerEnglishLevel: result.partner_english_level,
+      partnerId: result.partner_id,
       currentUserFeedbackSubmitted: result.current_user_feedback_submitted,
     };
   }

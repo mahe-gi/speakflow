@@ -1,12 +1,18 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { SessionSummary } from '../types/feedback.types';
+import { Button } from '@/ui/button';
+import { ReportUserDialog, BlockUserDialog } from '@/features/safety';
+import { useState } from 'react';
 
 interface SessionSummaryCardProps {
   summary: SessionSummary;
 }
 
 export function SessionSummaryCard({ summary }: SessionSummaryCardProps) {
+  const [reportVisible, setReportVisible] = useState(false);
+  const [blockVisible, setBlockVisible] = useState(false);
+
   const formatDuration = (seconds: number) => {
     if (seconds < 60) {
       return seconds > 0 ? `${seconds} seconds` : 'Less than one minute';
@@ -70,6 +76,41 @@ export function SessionSummaryCard({ summary }: SessionSummaryCardProps) {
           </Text>
         </View>
       )}
+
+      {summary.partnerId && (
+        <View style={styles.safetyActions}>
+          <Button
+            title="Report User"
+            variant="outline"
+            onPress={() => setReportVisible(true)}
+            style={styles.safetyBtn}
+          />
+          <Button
+            title="Block User"
+            variant="secondary"
+            onPress={() => setBlockVisible(true)}
+            style={styles.safetyBtn}
+          />
+        </View>
+      )}
+
+      {summary.partnerId && (
+        <>
+          <ReportUserDialog
+            visible={reportVisible}
+            onClose={() => setReportVisible(false)}
+            reportedUserId={summary.partnerId}
+            sessionId={summary.sessionId}
+            onReportSubmitted={() => {}}
+          />
+          <BlockUserDialog
+            visible={blockVisible}
+            onClose={() => setBlockVisible(false)}
+            userId={summary.partnerId}
+            userName={summary.partnerDisplayName || 'User'}
+          />
+        </>
+      )}
     </View>
   );
 }
@@ -126,9 +167,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
   },
   detailText: {
     ...{ fontSize: theme.typography.fontSize.base },
     color: theme.colors.textSecondary,
+  },
+  safetyActions: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 12,
+    marginTop: 8,
+  },
+  safetyBtn: {
+    flex: 1,
   },
 });

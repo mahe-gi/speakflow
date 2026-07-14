@@ -18,6 +18,7 @@ DO $$ BEGIN
     actual_duration_seconds INTEGER,
     started_at TIMESTAMPTZ,
     ended_at TIMESTAMPTZ,
+    partner_id UUID,
     partner_display_name TEXT,
     partner_avatar_url TEXT,
     partner_english_level TEXT,
@@ -80,6 +81,7 @@ BEGIN
   v_result.actual_duration_seconds := v_session.actual_duration_seconds;
   v_result.started_at := v_session.activated_at;
   v_result.ended_at := v_session.ended_at;
+  v_result.partner_id := v_partner.id;
   v_result.partner_display_name := v_partner.display_name;
   v_result.partner_avatar_url := v_partner.avatar_url;
   v_result.partner_english_level := v_partner.english_level;
