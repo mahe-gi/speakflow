@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView } from 'react-native';
+import { useRouter } from 'expo-router';
 import type { PartnerSummary, SessionSummary } from '../types/matching.types';
 
 interface WaitingScreenProps {
@@ -8,7 +9,13 @@ interface WaitingScreenProps {
   onLeave: () => void;
 }
 
-export function WaitingScreen({ partner, onLeave }: WaitingScreenProps) {
+export function WaitingScreen({ session, partner, onLeave }: WaitingScreenProps) {
+  const router = useRouter();
+
+  const handleJoin = () => {
+    // Navigate to the explicit session route
+    router.push(`/(app)/session/${session.id}`);
+  };
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
@@ -28,11 +35,15 @@ export function WaitingScreen({ partner, onLeave }: WaitingScreenProps) {
           </View>
 
           <View style={styles.noticeBox}>
-            <Text style={styles.noticeTitle}>Step 5 Foundation Complete</Text>
+            <Text style={styles.noticeTitle}>Voice Room Ready</Text>
             <Text style={styles.noticeText}>
-              Your practice session is ready. Voice calling will be added next.
+              Your partner is waiting. Tap below to connect your microphone and start practicing.
             </Text>
           </View>
+
+          <TouchableOpacity style={styles.joinButton} onPress={handleJoin} activeOpacity={0.8}>
+            <Text style={styles.joinButtonText}>Join Voice Session</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity style={styles.leaveButton} onPress={onLeave} activeOpacity={0.8}>
             <Text style={styles.leaveButtonText}>Return to Lobby</Text>
@@ -139,6 +150,19 @@ const styles = StyleSheet.create({
     color: '#CBD5E1',
     fontSize: 14,
     lineHeight: 20,
+  },
+  joinButton: {
+    backgroundColor: '#3B82F6',
+    paddingVertical: 16,
+    borderRadius: 14,
+    width: '100%',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  joinButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
   leaveButton: {
     backgroundColor: '#334155',
