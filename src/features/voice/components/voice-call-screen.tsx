@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import { LiveKitRoom, useLocalParticipant } from '@livekit/react-native';
 import { useVoiceSession } from '../hooks/use-voice-session';
+import { useSessionStatus } from '../hooks/use-session-status';
 import type { VoiceCallProps, VoiceConnectionState } from '../types/voice.types';
+import { useRouter } from 'expo-router';
 
 interface ControlsContentProps {
   partner: VoiceCallProps['partner'];
@@ -122,6 +124,8 @@ function VoiceControlsContent({
 }
 
 export function VoiceCallScreen({ sessionId, partner, onLeaveSession }: VoiceCallProps) {
+  const router = useRouter();
+
   const {
     tokenResponse,
     connectionState,
@@ -134,10 +138,40 @@ export function VoiceCallScreen({ sessionId, partner, onLeaveSession }: VoiceCal
     disconnect,
   } = useVoiceSession(sessionId);
 
+  const { data: sessionStatus } = useSessionStatus(sessionId);
+
+  const isTerminal =
+    sessionStatus && ['completed', 'abandoned', 'no_show', 'cancelled'].includes(sessionStatus);
+
   const handleHangUp = async () => {
     await disconnect();
     onLeaveSession();
   };
+
+  const handleGoToSummary = async () => {
+    await disconnect();
+    router.replace(`/session/${sessionId}/summary`);
+  };
+
+  if (isTerminal) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.terminalContainer}>
+          <Text style={styles.terminalTitle}>Session Finalized</Text>
+          <Text style={styles.terminalMessage}>
+            The server has marked this session as {sessionStatus}.
+          </Text>
+          <TouchableOpacity
+            style={styles.summaryButton}
+            onPress={handleGoToSummary}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.summaryButtonText}>View Session Summary</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (error && !tokenResponse) {
     return (
@@ -419,6 +453,35 @@ const styles = StyleSheet.create({
   returnButtonText: {
     color: '#F8FAFC',
     fontSize: 15,
+    fontWeight: '700',
+  },
+  terminalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  terminalTitle: {
+    color: '#34D399',
+    fontSize: 22,
+    fontWeight: '800',
+    marginBottom: 12,
+  },
+  terminalMessage: {
+    color: '#CBD5E1',
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 32,
+  },
+  summaryButton: {
+    backgroundColor: '#3B82F6',
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderRadius: 24,
+  },
+  summaryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
     fontWeight: '700',
   },
 });

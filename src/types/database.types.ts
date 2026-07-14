@@ -748,6 +748,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      get_my_session_summary: {
+        Args: { p_session_id: string };
+        Returns: Database['public']['CompositeTypes']['session_summary_result'];
+        SetofOptions: {
+          from: '*';
+          to: 'session_summary_result';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       is_session_participant: {
         Args: { p_session_id: string };
         Returns: boolean;
@@ -769,6 +779,17 @@ export type Database = {
         Returns: Json;
       };
       set_my_availability: { Args: { p_status: string }; Returns: string };
+      submit_session_feedback: {
+        Args: {
+          p_comment?: string;
+          p_practice_again: boolean;
+          p_rating?: number;
+          p_session_id: string;
+          p_technical_issue?: boolean;
+          p_was_helpful: boolean;
+        };
+        Returns: string;
+      };
       update_my_profile: {
         Args: {
           p_availability_status?: string;
@@ -786,7 +807,17 @@ export type Database = {
       [_ in never]: never;
     };
     CompositeTypes: {
-      [_ in never]: never;
+      session_summary_result: {
+        session_id: string | null;
+        session_status: string | null;
+        actual_duration_seconds: number | null;
+        started_at: string | null;
+        ended_at: string | null;
+        partner_display_name: string | null;
+        partner_avatar_url: string | null;
+        partner_english_level: string | null;
+        current_user_feedback_submitted: boolean | null;
+      };
     };
   };
 };

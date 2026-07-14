@@ -369,21 +369,24 @@ async function runTests() {
       })
       .select();
 
-    const { error: feedbackInsertAErr } = await clientA.from('session_feedback').insert({
-      session_id: sessionRow.id,
-      author_id: userA.id,
-      partner_id: userB.id,
-      was_helpful: true,
-      practice_again: true,
-      rating: 5,
-    });
+    const { data: feedbackInsertAData, error: feedbackInsertAErr } = await clientA
+      .from('session_feedback')
+      .insert({
+        session_id: sessionRow.id,
+        author_id: userA.id,
+        partner_id: userB.id,
+        was_helpful: true,
+        practice_again: true,
+        rating: 5,
+      })
+      .select();
 
     assert(
       isDenied(feedbackInsertCErr, feedbackInsertCData) &&
         isDenied(feedbackImpersonateErr, feedbackImpersonateData) &&
-        !feedbackInsertAErr,
+        isDenied(feedbackInsertAErr, feedbackInsertAData),
       11,
-      'Feedback policies enforce participant status and exact author_id matching',
+      'Feedback policies strictly deny direct client inserts, requiring RPC usage',
     );
 
     // 12. Block ownership and blocker privacy
