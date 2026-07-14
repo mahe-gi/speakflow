@@ -69,7 +69,8 @@
     "test:partners": "node supabase/tests/practice-partners-smoke-test.mjs",
     "test:safety": "node supabase/tests/safety-smoke-test.mjs",
     "test:notifications": "node supabase/tests/notifications-smoke-test.mjs",
-    "test:e2e": "node supabase/tests/full-e2e-smoke-test.mjs"
+    "test:e2e": "node supabase/tests/full-e2e-smoke-test.mjs",
+    "test:staging-security": "node supabase/tests/staging-security-smoke-test.mjs"
   },
   "private": true
 }
