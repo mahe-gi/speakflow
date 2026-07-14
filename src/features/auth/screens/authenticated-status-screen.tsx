@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Screen } from '@/ui/screen';
 import { Button } from '@/ui/button';
@@ -7,9 +8,11 @@ import { LoadingIndicator } from '@/ui/loading-indicator';
 import { theme } from '@/constants/theme';
 import { env } from '@/config/env';
 import { authService } from '../services/auth.service';
+import { onboardingService } from '@/features/onboarding/services/onboarding.service';
 import { useAuth } from '../hooks/use-auth';
 
 export function AuthenticatedStatusScreen() {
+  const router = useRouter();
   const { user, signOut } = useAuth();
 
   const {
@@ -26,6 +29,17 @@ export function AuthenticatedStatusScreen() {
     },
     enabled: Boolean(user?.id),
     retry: 3,
+  });
+
+  const { data: onboardingData } = useQuery({
+    queryKey: ['onboarding-data', user?.id],
+    queryFn: async () => {
+      if (!user?.id) {
+        return null;
+      }
+      return await onboardingService.getMyExistingOnboardingData(user.id);
+    },
+    enabled: Boolean(user?.id && profile?.onboarding_completed),
   });
 
   const [isSigningOut, setIsSigningOut] = React.useState(false);
@@ -60,7 +74,11 @@ export function AuthenticatedStatusScreen() {
     <Screen preset="scroll">
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>You&apos;re signed in</Text>
+          <Text style={styles.title}>
+            {profile?.onboarding_completed && profile?.display_name
+              ? `Welcome, ${profile.display_name}`
+              : "You're signed in"}
+          </Text>
           <Text style={styles.subtitle}>{emailDisplay}</Text>
         </View>
 
@@ -85,12 +103,49 @@ export function AuthenticatedStatusScreen() {
             <Text style={styles.statusLabel}>Onboarding Status</Text>
             <Text style={[styles.statusValue, styles.highlightValue]}>{onboardingState}</Text>
           </View>
+
+          {profile?.onboarding_completed ? (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.statusRow}>
+                <Text style={styles.statusLabel}>Display Name</Text>
+                <Text style={styles.statusValue}>{profile.display_name || 'Not provided'}</Text>
+              </View>
+              <View style={styles.divider} />
+              <View style={styles.statusRow}>
+                <Text style={styles.statusLabel}>Country & Language</Text>
+                <Text style={styles.statusValue}>
+                  {profile.country_code} ({profile.native_language})
+                </Text>
+              </View>
+              <View style={styles.divider} />
+              <View style={styles.statusRow}>
+                <Text style={styles.statusLabel}>English Level</Text>
+                <Text style={styles.statusValue}>{profile.english_level}</Text>
+              </View>
+              <View style={styles.divider} />
+              <View style={styles.statusRow}>
+                <Text style={styles.statusLabel}>Goal Count</Text>
+                <Text style={styles.statusValue}>
+                  {onboardingData?.goalIds?.length || 0} selected
+                </Text>
+              </View>
+              <View style={styles.divider} />
+              <View style={styles.statusRow}>
+                <Text style={styles.statusLabel}>Interest Count</Text>
+                <Text style={styles.statusValue}>
+                  {onboardingData?.interestIds?.length || 0} selected
+                </Text>
+              </View>
+            </>
+          ) : null}
         </View>
 
         <View style={styles.infoBanner}>
           <Text style={styles.infoText}>
-            Profile onboarding fields, speaking goals, and partner matching will be implemented in
-            Step 4.
+            {profile?.onboarding_completed
+              ? 'Onboarding completed (Step 4). Partner matching, availability toggling, and LiveKit voice practice sessions will be implemented in Step 5+.'
+              : 'Complete your profile onboarding (Step 4) to start finding speaking partners.'}
           </Text>
         </View>
 
@@ -102,6 +157,15 @@ export function AuthenticatedStatusScreen() {
         )}
 
         <View style={styles.actions}>
+          {profile?.onboarding_completed ? (
+            <Button
+              label="Edit Profile / Onboarding"
+              variant="secondary"
+              onPress={() => router.push('/(onboarding)/profile')}
+              style={{ marginBottom: 12 }}
+              testID="edit-profile-button"
+            />
+          ) : null}
           <Button
             label="Sign Out"
             variant="outline"

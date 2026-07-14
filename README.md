@@ -4,9 +4,9 @@ SpeakFlow is an Android-first mobile application designed to help genuine Englis
 
 ---
 
-## Current Status: Phase 3 (Authentication Foundation & Email OTP Screens)
+## Current Status: Phase 4 (Onboarding Foundation & Taxonomy Screens)
 
-This repository currently contains the **Phase 1 Project Foundation**, **Phase 2 Database & RLS Security Foundation**, and **Phase 3 Authentication Foundation**. The mobile structure, routing, database schema, RLS policies, TanStack Query integration, and Email OTP verification flows (`(auth)/sign-in`, `(auth)/verify-otp`, `AuthenticatedStatusScreen`) are verified. Profile onboarding fields, Google Sign-In, LiveKit voice calls, and matching screens are reserved for upcoming phases.
+This repository currently contains the **Phase 1 Project Foundation**, **Phase 2 Database & RLS Security Foundation**, **Phase 3 Authentication Foundation**, and **Phase 4 Onboarding Foundation**. The mobile structure, routing, database schema, RLS policies, TanStack Query integration, Email OTP verification flows (`(auth)/sign-in`, `(auth)/verify-otp`), and multi-step profile onboarding flows (`(onboarding)/profile`, `language`, `level`, `goals`, `interests`, `photo`, `review`) are verified. Realtime online availability matching, LiveKit voice calls, and post-call feedback screens are reserved for upcoming phases.
 
 ---
 
@@ -108,15 +108,17 @@ pnpm exec expo-doctor # Run the 20-point diagnostic check on dependencies and co
 When modifying database migrations, tables, RLS policies, or RPC functions, the following reproducible database checks are mandatory:
 
 ```bash
-pnpm run db:reset        # Reset local database cleanly from scratch and apply all migrations
-pnpm run db:types        # Regenerate exact TypeScript definitions into src/types/database.types.ts
+pnpm run db:reset         # Reset local database cleanly from scratch and apply all migrations
+pnpm run db:types         # Regenerate exact TypeScript definitions into src/types/database.types.ts
 pnpm run test:db-security # Execute the 17-point automated RLS and recursion regression test suite
+pnpm run test:auth        # Execute the 6-point automated authentication and OTP verification test suite
+pnpm run test:onboarding  # Execute the 14-point automated multi-step onboarding and taxonomy test suite
 ```
 
 > [!IMPORTANT]
 >
 > - **Never hand-edit `src/types/database.types.ts`**: It must be generated exclusively via `pnpm run db:types` (`supabase gen types typescript --local`). Hand-edited changes will be overwritten.
-> - **Mandatory RLS Regression Testing**: After any database migration or schema modification, running `pnpm run test:db-security` is mandatory to guarantee no recursive RLS loops (`42P17`) or privilege escalations have been introduced.
+> - **Mandatory Smoke Regression Testing**: After any schema or feature modification, running `pnpm run test:db-security`, `pnpm run test:auth`, and `pnpm run test:onboarding` is mandatory to verify complete end-to-end security and business logic boundaries.
 
 To auto-format modified source code and documentation:
 
@@ -179,6 +181,7 @@ For detailed engineering standards, architectural decisions, and product scope g
 - [Database Schema Documentation](file:///Users/mahesh/project/docs/DATABASE_SCHEMA.md): Table definitions, ownership relationships, constraints, and status lifecycles.
 - [RLS Security & Threat Model](file:///Users/mahesh/project/docs/RLS_SECURITY.md): Threat model, complete Row Level Security policy summary, and secure profile update RPC.
 - [Authentication Guide](file:///Users/mahesh/project/docs/AUTHENTICATION.md): Architecture of the Email OTP flow, session restoration, route guards, and local Mailpit testing.
+- [Onboarding Guide](file:///Users/mahesh/project/docs/ONBOARDING.md): Multi-step profile setup, route guards, atomic `complete_my_onboarding` RPC, and taxonomy management.
 
 ---
 
@@ -191,12 +194,11 @@ For detailed engineering standards, architectural decisions, and product scope g
 
 ## What Is Not Implemented Yet
 
-Because the project has just completed **Phase 3 (Authentication Foundation & Email OTP Screens)**, the following product features and client flows are explicitly **not implemented yet**:
+Because the project has just completed **Phase 4 (Onboarding Foundation & Taxonomy Screens)**, the following product features and client flows are explicitly **not implemented yet**:
 
 - Google Sign-In native authentication (requires external OAuth/certificate configuration in a dedicated step).
-- Profile onboarding screens (`display_name`, `native_language`, `target_level` entry will be built in Step 4).
-- Realtime online availability tracking and matching client screens.
+- Realtime online availability tracking and matching client screens (`Step 5`).
 - Supabase Edge Functions (`request-match`, `livekit-token`, `livekit-webhook`, `push-notification`, `moderation-action`).
-- LiveKit voice session integration (`@livekit/react-native`) and active call UI.
+- LiveKit voice session integration (`@livekit/react-native`) and active call UI (`Step 6`).
 - Push notifications registration (`expo-notifications`).
-- Partner feedback submission UI, blocking UI, and reporting UI.
+- Partner feedback submission UI, blocking UI, and reporting UI (`Step 7+`).

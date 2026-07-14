@@ -10,6 +10,7 @@
     "expo": "~57.0.4",
     "expo-constants": "~57.0.3",
     "expo-dev-client": "^57.0.5",
+    "expo-image-picker": "~57.0.2",
     "expo-linking": "~57.0.2",
     "expo-router": "~57.0.4",
     "expo-splash-screen": "~57.0.2",
@@ -53,7 +54,9 @@
     "db:status": "supabase status",
     "db:types": "supabase gen types typescript --local > src/types/database.types.ts",
     "test:db-security": "node supabase/tests/rls-smoke-test.mjs",
-    "test:auth": "node supabase/tests/auth-smoke-test.mjs"
+    "test:auth": "node supabase/tests/auth-smoke-test.mjs",
+    "test:onboarding": "node supabase/tests/onboarding-smoke-test.mjs",
+    "test:storage": "node supabase/tests/avatar-storage-smoke-test.mjs"
   },
   "private": true
 }

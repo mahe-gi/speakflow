@@ -644,6 +644,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      complete_my_onboarding: {
+        Args: {
+          p_avatar_url?: string;
+          p_country_code: string;
+          p_display_name: string;
+          p_english_level: string;
+          p_goal_ids?: string[];
+          p_interest_ids?: string[];
+          p_native_language: string;
+        };
+        Returns: undefined;
+      };
       is_session_participant: {
         Args: { p_session_id: string };
         Returns: boolean;

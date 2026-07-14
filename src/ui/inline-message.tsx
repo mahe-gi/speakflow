@@ -7,19 +7,29 @@ export type InlineMessageType = 'error' | 'success' | 'info';
 export interface InlineMessageProps {
   message: string;
   type?: InlineMessageType;
+  variant?: InlineMessageType;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 /**
  * Reusable banner component displaying contextual feedback (error, success, info).
  */
-export const InlineMessage: React.FC<InlineMessageProps> = ({ message, type = 'error', style }) => {
+export const InlineMessage: React.FC<InlineMessageProps> = ({
+  message,
+  type,
+  variant,
+  style,
+  testID,
+}) => {
   if (!message) {
     return null;
   }
 
+  const messageType = type || variant || 'error';
+
   const getContainerStyle = () => {
-    switch (type) {
+    switch (messageType) {
       case 'success':
         return styles.successContainer;
       case 'info':
@@ -31,7 +41,7 @@ export const InlineMessage: React.FC<InlineMessageProps> = ({ message, type = 'e
   };
 
   const getTextStyle = () => {
-    switch (type) {
+    switch (messageType) {
       case 'success':
         return styles.successText;
       case 'info':
@@ -43,7 +53,11 @@ export const InlineMessage: React.FC<InlineMessageProps> = ({ message, type = 'e
   };
 
   return (
-    <View style={[styles.baseContainer, getContainerStyle(), style]} accessibilityRole="alert">
+    <View
+      testID={testID}
+      style={[styles.baseContainer, getContainerStyle(), style]}
+      accessibilityRole="alert"
+    >
       <Text style={[styles.baseText, getTextStyle()]}>{message}</Text>
     </View>
   );

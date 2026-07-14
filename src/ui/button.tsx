@@ -13,15 +13,18 @@ import { theme } from '@/constants/theme';
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
 
 export interface ButtonProps {
-  label: string;
+  label?: string;
+  title?: string;
   onPress: () => void;
   variant?: ButtonVariant;
   loading?: boolean;
+  isLoading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  testID?: string;
 }
 
 /**
@@ -29,16 +32,21 @@ export interface ButtonProps {
  */
 export const Button: React.FC<ButtonProps> = ({
   label,
+  title,
   onPress,
   variant = 'primary',
   loading = false,
+  isLoading = false,
   disabled = false,
   style,
   textStyle,
   accessibilityLabel,
   accessibilityHint,
+  testID,
 }) => {
-  const isInactive = disabled || loading;
+  const isBusy = loading || isLoading;
+  const isInactive = disabled || isBusy;
+  const buttonText = label || title || '';
 
   const getContainerStyle = () => {
     switch (variant) {
@@ -70,6 +78,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <TouchableOpacity
+      testID={testID}
       style={[
         styles.baseContainer,
         getContainerStyle(),
@@ -80,11 +89,11 @@ export const Button: React.FC<ButtonProps> = ({
       disabled={isInactive}
       activeOpacity={0.7}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel || label}
+      accessibilityLabel={accessibilityLabel || buttonText}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: isInactive, busy: loading }}
+      accessibilityState={{ disabled: isInactive, busy: isBusy }}
     >
-      {loading ? (
+      {isBusy ? (
         <ActivityIndicator
           size="small"
           color={variant === 'primary' ? theme.colors.background : theme.colors.primary}
@@ -93,7 +102,7 @@ export const Button: React.FC<ButtonProps> = ({
         <Text
           style={[styles.baseText, getTextStyle(), isInactive && styles.disabledText, textStyle]}
         >
-          {label}
+          {buttonText}
         </Text>
       )}
     </TouchableOpacity>
