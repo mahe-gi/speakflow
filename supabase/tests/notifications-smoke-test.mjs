@@ -7,7 +7,10 @@ const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || getService
 
 function getServiceKey(keyType) {
   try {
-    const output = execSync('supabase status -o json', { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'ignore'] });
+    const output = execSync('supabase status -o json', {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
     const status = JSON.parse(output);
     return keyType === 'anon' ? status.ANON_KEY : status.SERVICE_ROLE_KEY;
   } catch (err) {
@@ -42,13 +45,19 @@ async function createDisposableUser(emailPrefix) {
     email_confirm: true,
   });
   if (error) throw new Error(`User creation failed: ${error.message}`);
-  
-  await adminClient.from('profiles').update({
-    display_name: `${emailPrefix} Test`,
-    onboarding_completed: true,
-    english_level: 'intermediate',
-    availability_status: emailPrefix.includes('notif_E') || emailPrefix.includes('notif_F') ? 'unavailable' : 'available',
-  }).eq('id', data.user.id);
+
+  await adminClient
+    .from('profiles')
+    .update({
+      display_name: `${emailPrefix} Test`,
+      onboarding_completed: true,
+      english_level: 'intermediate',
+      availability_status:
+        emailPrefix.includes('notif_E') || emailPrefix.includes('notif_F')
+          ? 'unavailable'
+          : 'available',
+    })
+    .eq('id', data.user.id);
 
   const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -80,8 +89,12 @@ async function runTests() {
 
     // 1. Standard match request creates target notification
     const { data: requestRes, error: requestErr } = await userA.client.rpc('request_my_match');
-    assert(!requestErr && requestRes?.matchRequest?.status === 'pending', 'Standard match request creates target notification', requestErr);
-    
+    assert(
+      !requestErr && requestRes?.matchRequest?.status === 'pending',
+      'Standard match request creates target notification',
+      requestErr,
+    );
+
     // Check if userB (or whoever matched) received a notification
     // Wait, request_my_match matches someone. We can't guarantee it's B, but one of the available users got it.
     // So let's check all available users for a match_request_received notification.
@@ -89,7 +102,13 @@ async function runTests() {
     let notifFound = false;
     for (const u of [userB, userC, userD]) {
       const { data: nts } = await u.client.rpc('get_my_notifications', { p_limit: 10 });
-      if (nts && nts.some(n => n.type === 'match_request_received' && n.source_id === requestRes?.matchRequest?.id)) {
+      if (
+        nts &&
+        nts.some(
+          (n) =>
+            n.type === 'match_request_received' && n.source_id === requestRes?.matchRequest?.id,
+        )
+      ) {
         notifFound = true;
         matchedUser = u;
         break;
@@ -101,12 +120,18 @@ async function runTests() {
     if (matchedUser && requestRes?.matchRequest) {
       const { error: acceptErr } = await matchedUser.client.rpc('respond_to_match', {
         p_match_request_id: requestRes.matchRequest.id,
-        p_action: 'accept'
+        p_action: 'accept',
       });
       assert(!acceptErr, 'Match accepted', acceptErr);
 
       const { data: aNots } = await userA.client.rpc('get_my_notifications', { p_limit: 10 });
-      assert(aNots && aNots.some(n => n.type === 'match_accepted' && n.source_id === requestRes.matchRequest.id), 'Accept creates requester notification');
+      assert(
+        aNots &&
+          aNots.some(
+            (n) => n.type === 'match_accepted' && n.source_id === requestRes.matchRequest.id,
+          ),
+        'Accept creates requester notification',
+      );
     } else {
       assert(false, 'Match acceptance skipped due to previous failure');
       assert(false, 'Accept creates requester notification skipped');
@@ -114,7 +139,10 @@ async function runTests() {
 
     // Practice partner request
     // First make E and F available
-    await adminClient.from('profiles').update({ availability_status: 'available' }).in('id', [userE.id, userF.id]);
+    await adminClient
+      .from('profiles')
+      .update({ availability_status: 'available' })
+      .in('id', [userE.id, userF.id]);
 
     // Force userE to practice request userF
     // First establish practice relationship via admin (simulate they had a session)
@@ -123,46 +151,73 @@ async function runTests() {
     const lowId = eId < fId ? eId : fId;
     const highId = eId < fId ? fId : eId;
 
-    const { data: relData, error: relErr } = await adminClient.from('practice_partners').insert({
-      user_low_id: lowId,
-      user_high_id: highId,
-      status: 'active'
-    }).select();
-    
+    const { data: relData, error: relErr } = await adminClient
+      .from('practice_partners')
+      .insert({
+        user_low_id: lowId,
+        user_high_id: highId,
+        status: 'active',
+      })
+      .select();
+
     if (relErr) {
       console.error('Failed to create practice partner', relErr);
     }
     const relId = relData[0].id;
 
     // 2. Practice-partner request creates target notification
-    const { data: pReq, error: pReqErr } = await userE.client.rpc('request_practice_partner_match', { p_relationship_id: relId });
+    const { data: pReq, error: pReqErr } = await userE.client.rpc(
+      'request_practice_partner_match',
+      { p_relationship_id: relId },
+    );
     assert(!pReqErr && pReq?.status === 'pending', 'Practice-partner request succeeds', pReqErr);
-    
+
     const { data: dNots } = await userF.client.rpc('get_my_notifications', { p_limit: 10 });
-    assert(dNots && dNots.some(n => n.type === 'practice_partner_request' && n.source_id === pReq?.id), 'Practice-partner request creates target notification');
+    assert(
+      dNots && dNots.some((n) => n.type === 'practice_partner_request' && n.source_id === pReq?.id),
+      'Practice-partner request creates target notification',
+    );
 
     // 4. Decline creates requester notification
     if (pReq) {
-      await userF.client.rpc('respond_to_match', { p_match_request_id: pReq.id, p_action: 'decline' });
+      await userF.client.rpc('respond_to_match', {
+        p_match_request_id: pReq.id,
+        p_action: 'decline',
+      });
       const { data: cNots } = await userE.client.rpc('get_my_notifications', { p_limit: 10 });
-      assert(cNots && cNots.some(n => n.type === 'match_declined' && n.source_id === pReq.id), 'Decline creates requester notification');
+      assert(
+        cNots && cNots.some((n) => n.type === 'match_declined' && n.source_id === pReq.id),
+        'Decline creates requester notification',
+      );
     } else {
       assert(false, 'Decline creates requester notification skipped');
     }
 
     // 5. Cancel creates correct notification
     await adminClient.from('sessions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await adminClient.from('match_requests').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await adminClient.from('profiles').update({ availability_status: 'available' }).eq('id', userB.id);
+    await adminClient
+      .from('match_requests')
+      .delete()
+      .neq('id', '00000000-0000-0000-0000-000000000000');
+    await adminClient
+      .from('profiles')
+      .update({ availability_status: 'available' })
+      .eq('id', userB.id);
     const { data: cancelReq, error: cancelErr } = await userB.client.rpc('request_my_match');
     if (cancelReq?.matchRequest) {
-      await userB.client.rpc('respond_to_match', { p_match_request_id: cancelReq.matchRequest.id, p_action: 'cancel' });
+      await userB.client.rpc('respond_to_match', {
+        p_match_request_id: cancelReq.matchRequest.id,
+        p_action: 'cancel',
+      });
       // Find who was targeted
       let targetForCancel = null;
       for (const u of [userA, userB, userC, userD, userE, userF, suspendedUser]) {
         if (u.id === userB.id) continue;
         const { data: nts } = await u.client.rpc('get_my_notifications', { p_limit: 10 });
-        if (nts && nts.some(n => n.type === 'match_cancelled' && n.source_id === cancelReq.matchRequest.id)) {
+        if (
+          nts &&
+          nts.some((n) => n.type === 'match_cancelled' && n.source_id === cancelReq.matchRequest.id)
+        ) {
           targetForCancel = u;
           break;
         }
@@ -174,7 +229,7 @@ async function runTests() {
 
     // 7. Valid notification type enforced (by DB constraints)
     // 9. Payload contains no sensitive fields (checked implicitly by reading it, no reporter identity in moderation)
-    
+
     // 27 & 28. Moderation notifications contain no private data
     // 27 & 28. Moderation notifications contain no private data
     const resWarn = await adminClient.rpc('create_notification_internal', {
@@ -185,18 +240,23 @@ async function runTests() {
       p_source_type: 'system',
       p_source_id: null,
       p_deduplication_key: `warn_${Date.now()}`,
-      p_data: '{}'
+      p_data: '{}',
     });
     const { data: warnNots } = await userB.client.rpc('get_my_notifications', { p_limit: 10 });
-    const warnNot = warnNots?.find(n => n.type === 'moderation_warning');
-    assert(warnNot && !JSON.stringify(warnNot).includes('secret detail'), 'Moderation warning contains no private report data');
+    const warnNot = warnNots?.find((n) => n.type === 'moderation_warning');
+    assert(
+      warnNot && !JSON.stringify(warnNot).includes('secret detail'),
+      'Moderation warning contains no private report data',
+    );
 
     // 14. User retrieves only own notifications
     const { data: aOwn } = await userA.client.rpc('get_my_notifications', { p_limit: 10 });
     assert(Array.isArray(aOwn), 'User retrieves only own notifications');
-    
+
     // 16. Unauthenticated retrieval denied
-    const { error: unauthErr } = await createClient(SUPABASE_URL, SUPABASE_ANON_KEY).rpc('get_my_notifications');
+    const { error: unauthErr } = await createClient(SUPABASE_URL, SUPABASE_ANON_KEY).rpc(
+      'get_my_notifications',
+    );
     assert(unauthErr, 'Unauthenticated retrieval denied');
 
     // 17. Unread count correct
@@ -206,14 +266,21 @@ async function runTests() {
     // 18. Mark one read succeeds
     if (aOwn && aOwn.length > 0) {
       const targetId = aOwn[0].id;
-      const { error: markErr } = await userA.client.rpc('mark_notification_read', { p_notification_id: targetId });
+      const { error: markErr } = await userA.client.rpc('mark_notification_read', {
+        p_notification_id: targetId,
+      });
       assert(!markErr, 'Mark one read succeeds', markErr);
-      
+
       const { data: aOwnAfter } = await userA.client.rpc('get_my_notifications', { p_limit: 10 });
-      assert(aOwnAfter.find(n => n.id === targetId)?.read_at !== null, 'Notification is actually read');
-      
+      assert(
+        aOwnAfter.find((n) => n.id === targetId)?.read_at !== null,
+        'Notification is actually read',
+      );
+
       // 19. Idempotent
-      const { error: markErr2 } = await userA.client.rpc('mark_notification_read', { p_notification_id: targetId });
+      const { error: markErr2 } = await userA.client.rpc('mark_notification_read', {
+        p_notification_id: targetId,
+      });
       assert(!markErr2, 'Mark one read is idempotent');
     } else {
       assert(false, 'Mark one read skipped');
@@ -222,20 +289,25 @@ async function runTests() {
 
     // 20. Cannot mark another user's notification
     if (warnNot) {
-      const { error: markOtherErr } = await userA.client.rpc('mark_notification_read', { p_notification_id: warnNot.id });
+      const { error: markOtherErr } = await userA.client.rpc('mark_notification_read', {
+        p_notification_id: warnNot.id,
+      });
       // It won't throw error but row count 0 in SQL, we can't test row count from RPC easily.
       // But it shouldn't affect user B.
       const { data: bNots } = await userB.client.rpc('get_my_notifications', { p_limit: 10 });
-      assert(bNots.find(n => n.id === warnNot.id)?.read_at === null, 'Cannot mark another user\'s notification');
+      assert(
+        bNots.find((n) => n.id === warnNot.id)?.read_at === null,
+        "Cannot mark another user's notification",
+      );
     } else {
-      assert(false, 'Cannot mark another user\'s notification skipped');
+      assert(false, "Cannot mark another user's notification skipped");
     }
 
     // 21. Mark all affects only caller
     await userA.client.rpc('mark_all_notifications_read');
     const { data: aNotsFinal } = await userA.client.rpc('get_my_unread_notification_count');
     assert(aNotsFinal === 0, 'Mark all affects only caller (caller is 0)');
-    
+
     // User B should still have unread
     // Force one for user B
     const resWarn2 = await adminClient.rpc('create_notification_internal', {
@@ -246,25 +318,38 @@ async function runTests() {
       p_source_type: 'system',
       p_source_id: null,
       p_deduplication_key: `test_b_${Date.now()}`,
-      p_data: '{}'
+      p_data: '{}',
     });
     const { data: bNotsFinal } = await userB.client.rpc('get_my_unread_notification_count');
     assert(bNotsFinal > 0, 'Mark all affects only caller (partner is >0)');
 
     // 22-24. Direct mutations denied
-    const { error: insertErr } = await userA.client.from('notifications').insert({ user_id: userA.id, type: 'match_request_received', title: 'x', message: 'x', deduplication_key: 'x' });
+    const { error: insertErr } = await userA.client.from('notifications').insert({
+      user_id: userA.id,
+      type: 'match_request_received',
+      title: 'x',
+      message: 'x',
+      deduplication_key: 'x',
+    });
     assert(insertErr, 'Direct INSERT denied');
-    
+
     if (aOwn && aOwn.length > 0) {
-      const { data: updateData, error: updateErr } = await userA.client.from('notifications').update({ title: 'x' }).eq('id', aOwn[0].id).select();
+      const { data: updateData, error: updateErr } = await userA.client
+        .from('notifications')
+        .update({ title: 'x' })
+        .eq('id', aOwn[0].id)
+        .select();
       assert(updateData === null || updateData.length === 0, 'Direct UPDATE denied');
-      const { data: deleteData, error: deleteErr } = await userA.client.from('notifications').delete().eq('id', aOwn[0].id).select();
+      const { data: deleteData, error: deleteErr } = await userA.client
+        .from('notifications')
+        .delete()
+        .eq('id', aOwn[0].id)
+        .select();
       assert(deleteData === null || deleteData.length === 0, 'Direct DELETE denied');
     } else {
       assert(false, 'Direct UPDATE denied');
       assert(false, 'Direct DELETE denied');
     }
-
   } catch (err) {
     console.error('Unhandled exception during tests:', err);
     assert(false, 'No unhandled exceptions');
